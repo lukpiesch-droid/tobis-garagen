@@ -1,6 +1,6 @@
 {
  "name": "Garage Tobi – ESP32 Nr. 1 (Haupttor)",
- "version": "13.0.4",
+ "version": "13.0.5",
  "new_install_prompt_erase": true,
  "builds": [
   {
@@ -19,7 +19,7 @@
      "offset": 57344
     },
     {
-     "path": "tobi-garage-nr1-13.0.4-usb.bin",
+     "path": "tobi-garage-nr1-13.0.5-usb.bin",
      "offset": 65536
     }
    ]

@@ -1,20 +1,20 @@
 {
  "product": "tobi-garage",
- "version": "13.0.4",
+ "version": "13.0.5",
  "date": "2026-12-15",
- "notes": "WLAN Tobias als reines Lokal-Netz (ohne Router): Handy behält mobile Daten fürs Internet und erreicht die Steuerung parallel.",
+ "notes": "Nr. 2 sendet eigenes Notweg-WLAN „Tobias 2“ (192.168.5.1) – kein Hängen mehr durch zwei gleiche WLANs. Notweg-WLAN wieder mit normalem DHCP wie bei der Villa (mobile Daten bleiben nutzbar).",
  "nodes": {
   "1": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.0.4.bin",
-   "file": "tobi-garage-nr1-13.0.4.bin",
-   "size": 1222624,
-   "sha256": "2fbeead25ceccd75484a8b293f8fa3d68eabe5ca186e804dc972a827cd63e315"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.0.5.bin",
+   "file": "tobi-garage-nr1-13.0.5.bin",
+   "size": 1222912,
+   "sha256": "b9dd8c2448495b49fcc7425fca631f42896f27bb1884bd8fbfb5f834478257df"
   },
   "2": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.0.4.bin",
-   "file": "tobi-garage-nr2-13.0.4.bin",
-   "size": 1222656,
-   "sha256": "d367b69768a5260c07cc134b72e1ece35fb9d745750ca6bbc2f4b98b92c50b0d"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.0.5.bin",
+   "file": "tobi-garage-nr2-13.0.5.bin",
+   "size": 1222928,
+   "sha256": "3aef7e21060acd00f9df4c3340e1a633618f3741c3bb61c2f7bc8bf0beef725c"
   }
  }
 }

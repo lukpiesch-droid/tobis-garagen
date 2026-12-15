@@ -7,8 +7,6 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <ESPmDNS.h>
-#include <esp_netif.h>
-#include "dhcpserver/dhcpserver.h"
 #include <esp_wifi.h>
 #include <esp_now.h>
 #include <esp_netif.h>
@@ -67,17 +65,9 @@ struct LinkMsg {
 };
 static QueueHandle_t g_linkQ;
 
-// WLAN "Tobias" nur als lokales Netz anbieten: DHCP ohne Router und ohne DNS.
-// Android/iOS behalten so die mobilen Daten fürs Internet und erreichen 192.168.4.1
-// trotzdem direkt über das WLAN.
-static void apLocalOnly() {
-  esp_netif_t* ap = esp_netif_get_handle_from_ifkey("WIFI_AP_DEF");
-  if (!ap) return;
-  esp_netif_dhcps_stop(ap);
-  dhcps_offer_t o = 0;
-  esp_netif_dhcps_option(ap, ESP_NETIF_OP_SET, ESP_NETIF_ROUTER_SOLICITATION_ADDRESS, &o, sizeof o);
-  esp_netif_dhcps_option(ap, ESP_NETIF_OP_SET, ESP_NETIF_DOMAIN_NAME_SERVER, &o, sizeof o);
-  esp_netif_dhcps_start(ap);
+// Notweg-WLAN wie bei der Villa: normales DHCP (Router = ESP32), feste Adresse je Knoten.
+static void apConfig() {
+  WiFi.softAPConfig(IPAddress(TG_AP_IP), IPAddress(TG_AP_IP), IPAddress(255, 255, 255, 0));
 }
 
 static inline void lock() { xSemaphoreTakeRecursive(g_lock, portMAX_DELAY); }
@@ -595,8 +585,8 @@ class EspPlatform : public TgPlatform {
     uint32_t t = ms();
     if (apPending && (int32_t)(t - apAt) >= 0) {
       apPending = false;
+      apConfig();
       WiFi.softAP(TG_AP_SSID, apPass.c_str(), linkChannel() ? linkChannel() : homeCh, 0, 8);
-      apLocalOnly();
     }
     if (testing) {
       if (t - testStart > 75000) {
@@ -1170,8 +1160,8 @@ static void startWifi() {
   esp_wifi_set_protocol(WIFI_IF_STA, WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G | WIFI_PROTOCOL_11N | WIFI_PROTOCOL_LR);
   WiFi.onEvent(onWifiEvent);
   plat.apPass = s.apPass;
+  apConfig();
   WiFi.softAP(TG_AP_SSID, s.apPass, plat.homeCh, 0, 8);
-  apLocalOnly();
   plat.staSsid = s.staSsid;
   plat.staPass = s.staPass;
   plat.staWant = s.staSsid[0] != 0;

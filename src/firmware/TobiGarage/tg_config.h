@@ -3,7 +3,7 @@
 #include <stdint.h>
 
 #define TG_PRODUCT "tobi-garage"
-#define TG_VERSION "13.0.4"
+#define TG_VERSION "13.0.5"
 #define TG_FW_MARKER "TGFWID:tobi-garage:"
 
 // Welcher ESP32? 1 = Haupttor, 2 = Nebentore (beim Bauen gesetzt)
@@ -17,7 +17,15 @@
 #define TG_LOG_RAM 200
 
 // WLAN-Zugangspunkt (Notweg) – Passwort wird bei der Einrichtung neu gesetzt
+// Nur Nr. 1 sendet "Tobias" (192.168.4.1). Nr. 2 hat ein eigenes Notweg-WLAN mit eigenem
+// Adressbereich – zwei gleichnamige WLANs mit gleicher IP lassen Handys beim Wechsel hängen.
+#if TG_NODE == 2
+#define TG_AP_SSID "Tobias 2"
+#define TG_AP_IP 192, 168, 5, 1
+#else
 #define TG_AP_SSID "Tobias"
+#define TG_AP_IP 192, 168, 4, 1
+#endif
 #define TG_AP_DEFAULT_PASS "garage-tobi"
 
 // Internet-Update
