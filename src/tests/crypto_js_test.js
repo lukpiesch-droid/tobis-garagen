@@ -1,0 +1,25 @@
+const T = require('../ui/crypto.js');
+let fails = 0;
+function chk(n, got, exp){ const ok = got === exp; if(!ok) fails++; console.log(n.padEnd(28), ok?'OK':'FAIL '+got); }
+globalThis.crypto = globalThis.crypto || require('crypto').webcrypto;
+chk('sha256(abc)', T.hex(T.sha256(T.utf8('abc'))), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+chk('sha256(56 bytes)', T.hex(T.sha256(T.utf8('abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq'))), '248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1');
+chk('sha256(1M a)', T.hex(T.sha256(new Uint8Array(1000000).fill(97))), 'cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0');
+chk('hmac rfc4231 #2', T.hex(T.hmac('Jefe','what do ya want for nothing?')), '5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843');
+chk('hmac long key', T.hex(T.hmac(new Uint8Array(131).fill(0xaa), 'Test Using Larger Than Block-Size Key - Hash Key First')), '60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54');
+chk('x25519 5.2a', T.hex(T.x25519(T.unhex('a546e36bf0527c9d3b16154b82465edd62144c0ac1fc5a18506a2244ba449ac4'), T.unhex('e6db6867583030db3594c1a424b15f7c726624ec26b3353b10a903a6d0ab1c4c'))), 'c3da55379de9c6908e94ea4df28d084f32eccf03491c71f754b4075577a28552');
+chk('x25519 5.2b', T.hex(T.x25519(T.unhex('4b66e9d4d1b4673c5ad22691957d6af5c11b6421e0ea01d42ca4169e7918ba0d'), T.unhex('e5210f12786811d3f4b7959d0538ae2c31dbe7106fc03c3efc4cd549c715a493'))), '95cbde9476e8907d7aade45cb4b873f88b595a68799fa152e6f8f7647aac7957');
+const base = new Uint8Array(32); base[0]=9;
+chk('alice pub', T.hex(T.x25519(T.unhex('77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a'), base)), '8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a');
+chk('shared', T.hex(T.x25519(T.unhex('77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a'), T.unhex('de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f'))), '4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742');
+const key = new Uint8Array(32).map((_,i)=>i), nonce = new Uint8Array(12).map((_,i)=>0xA0+i);
+const pt = 'Garage Tobi: Haupttor oeffnen, bitte! 0123456789 abcdefghijklmnop';
+const sv = T.hex(T.seal(key, pt, 'aad', nonce));
+chk('seal == C', sv, process.argv[2]);
+const back = T.open(key, T.unhex(sv), 'aad');
+chk('open', back && new TextDecoder().decode(back), pt);
+let t0=Date.now(); const pb = T.hex(T.pbkdf2('123456', T.unhex('00112233445566778899aabbccddeeff'), 20000, 32)); const dt=Date.now()-t0;
+chk('pbkdf2 20000', pb, process.argv[3]);
+console.log('pbkdf2 ms', dt);
+t0=Date.now(); const kp=T.keypair(); console.log('keypair ms', Date.now()-t0);
+process.exit(fails);

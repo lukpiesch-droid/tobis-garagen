@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#040a14">
+<title>Garage Tobi – Installation & Updates</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1830'/%3E%3Cg fill='none' stroke='%23e1ebf7' stroke-width='4.6' stroke-linejoin='round' stroke-linecap='round' transform='translate(4 4) scale(.875)'%3E%3Cpath d='M9 27.5 32 10l23 17.5V56H9z'/%3E%3Cpath d='M19 56V35h26v21M19 42h26M19 49h26'/%3E%3C/g%3E%3C/svg%3E">
+<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+<style>
+:root{--bg:#040a14;--card:#0a1422;--line:#18283d;--line2:#20334b;--text:#eef3fa;--muted:#8a9ab0;--blue:#3b82f6;--green:#22c55e;--amber:#f59e0b}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+body{background:radial-gradient(130% 55% at 50% -5%,#0d1d38 0%,#07101f 45%,var(--bg) 75%) fixed;line-height:1.55}
+main{max-width:760px;margin:0 auto;padding:28px 18px 60px}
+.hero{text-align:center;margin:10px 0 30px}
+.hero .ic{width:110px;height:110px;margin:0 auto 14px;display:grid;place-items:center;position:relative}
+.hero .ic::before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(59,130,246,.45),rgba(59,130,246,.12) 45%,transparent 70%);filter:blur(4px)}
+.hero .ic svg{position:relative;width:62px;height:62px;color:#dbe6f3}
+h1{font-size:34px;margin:0;font-weight:800}
+.hero p{color:var(--muted);margin:8px 0 0;font-weight:600}
+.card{border-radius:26px;border:1.5px solid var(--line);background:var(--card);padding:22px;margin-bottom:18px}
+.card h2{margin:0 0 12px;font-size:21px;font-weight:800;display:flex;gap:12px;align-items:center}
+.card h2 .n{width:34px;height:34px;border-radius:11px;background:#0f2742;color:#8ab4ff;display:grid;place-items:center;font-size:17px;flex:none}
+.card p,.card li{color:#c6d2e2}
+.card p{margin:0 0 10px}
+.muted{color:var(--muted)!important;font-size:15px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0 6px}
+.node{border-radius:20px;border:1.5px solid #1d3c63;background:#0b1626;padding:18px;text-align:center}
+.node.n2{border-color:#1b4d33}
+.node b{display:block;font-size:18px;margin-bottom:2px}
+.node small{display:block;color:var(--muted);margin-bottom:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:15px;border:1.5px solid #4a8ef8;background:linear-gradient(180deg,#3d86f7,#2b6fe0);color:#fff;font-size:16px;font-weight:800;padding:0 18px;cursor:pointer;width:100%;text-decoration:none}
+.node.n2 .btn{background:linear-gradient(180deg,#22c55e,#16a34a);border-color:#34d399;color:#04150b}
+.btn.sec{background:#0e1b2d;border-color:var(--line2);color:var(--text)}
+code,.mono{font-family:ui-monospace,Menlo,Consolas,monospace;background:#0f1e31;border:1px solid var(--line);border-radius:8px;padding:2px 7px;color:#dbe6f3}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td{word-break:break-word}
+td,th{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:700}
+ol,ul{padding-left:22px;margin:6px 0}
+li{margin:5px 0}
+.warn{border-color:#5a3f12}
+.warn h2 .n{background:#33240a;color:var(--amber)}
+.unsupported{display:none;color:#fcd34d;font-weight:700;margin-top:10px}
+footer{text-align:center;color:var(--muted);font-size:14px;margin-top:26px}
+a{color:#8ab4ff}
+@media (max-width:560px){.grid{grid-template-columns:1fr}h1{font-size:29px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="hero">
+    <div class="ic"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4.6" stroke-linejoin="round" stroke-linecap="round"><path d="M9 27.5 32 10l23 17.5V54a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2z"/><path d="M19 56V35h26v21M19 42h26M19 49h26"/></svg></div>
+    <h1>Garage Tobi</h1>
+    <p>Torsteuerung Haupttor &amp; Nebentore · Firmware <span id="ver">13.0.0</span></p>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">1</span>Per USB installieren</h2>
+    <p>ESP32 per USB an den Laptop, diese Seite in <b>Chrome</b> oder <b>Edge</b> öffnen und den passenden Knopf drücken. Die Frage „Gerät löschen?“ mit <b>Ja</b> beantworten – dann startet alles sauber neu.</p>
+    <div class="grid">
+      <div class="node"><b>ESP32 Nr. 1</b><small>Haupttor · GPIO 26</small>
+        <esp-web-install-button manifest="install/manifest-nr1.json"><button slot="activate" class="btn">Nr. 1 installieren</button>
+          <span slot="unsupported" class="muted">Geht nur in Chrome/Edge am Computer.</span></esp-web-install-button></div>
+      <div class="node n2"><b>ESP32 Nr. 2</b><small>Werkzeuggarage · Magazin · Garage Manuela</small>
+        <esp-web-install-button manifest="install/manifest-nr2.json"><button slot="activate" class="btn">Nr. 2 installieren</button>
+          <span slot="unsupported" class="muted">Geht nur in Chrome/Edge am Computer.</span></esp-web-install-button></div>
+    </div>
+    <p class="muted">Achtung: Nr. 1 bekommt die Haupttor-Firmware, Nr. 2 die Nebentor-Firmware. Verwechselt? Einfach neu installieren.</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">2</span>Einrichten (nur an Nr. 1)</h2>
+    <ol>
+      <li>Handy mit dem WLAN <b>„Tobias“</b> verbinden, Passwort <code>garage-tobi</code>.</li>
+      <li>Im Browser <code>http://192.168.4.1</code> öffnen.</li>
+      <li>Ersteinrichtung: Name, <b>Admin-PIN</b> (6–12 Ziffern), <b>Gast-PIN</b> und ein <b>neues WLAN-Passwort</b> für „Tobias“ festlegen. Danach das Handy mit dem neuen Passwort neu verbinden.</li>
+      <li>Tipp: Im Browser „Zum Home-Bildschirm“ – dann ist die Garage wie eine App.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">3</span>Nr. 2 koppeln</h2>
+    <p>Nr. 2 frisch installiert einschalten. In der App an Nr. 1: <b>Einstellungen → ESP32 Nr. 2 · Funk → Jetzt koppeln</b>. Nr. 2 übernimmt automatisch alles: Geräte, PINs, WLAN, Codes. Der vierstellige Prüfcode muss auf beiden ESP32 gleich sein.</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">4</span>Heimnetz</h2>
+    <p><b>Einstellungen → WLAN &amp; Heimnetz → Netze suchen</b>, Netz antippen, Passwort eingeben. Der ESP32 testet die Verbindung (bis 75 s) und fällt bei Fehlern auf das alte WLAN zurück. Beide ESP32 wechseln gemeinsam.</p>
+    <p>Danach im Heimnetz erreichbar unter <code>http://garage-nr1.local</code> bzw. <code>http://garage-nr2.local</code> oder über die IP-Adresse (steht in der App unter WLAN &amp; Heimnetz). Das WLAN „Tobias“ bleibt immer als Notweg an.</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">↻</span>Updates</h2>
+    <p>In der App: <b>Einstellungen → Firmware-Update → Nach Updates suchen → Beide aktualisieren</b>. Die ESP32 laden die neue Version selbst von hier (HTTPS, Prüfsumme). Startet eine neue Firmware nicht sauber, springt der ESP32 automatisch auf die alte zurück.</p>
+    <p>Ohne Internet: Datei herunterladen und in der App unter <b>Update per Datei</b> auswählen:</p>
+    <ul id="files"><li><a href="firmware/tobi-garage-nr1-13.0.0.bin">tobi-garage-nr1-13.0.0.bin</a> (Nr. 1)</li><li><a href="firmware/tobi-garage-nr2-13.0.0.bin">tobi-garage-nr2-13.0.0.bin</a> (Nr. 2)</li></ul>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">⚙</span>Hardware</h2>
+    <table>
+      <tr><th>Tor</th><th>ESP32</th><th>Ausgang</th><th>Standard</th></tr>
+      <tr><td>Haupttor</td><td>Nr. 1</td><td>GPIO 26</td><td>alle</td></tr>
+      <tr><td>Werkzeuggarage</td><td>Nr. 2</td><td>GPIO 27</td><td>alle</td></tr>
+      <tr><td>Magazin</td><td>Nr. 2</td><td>GPIO 23</td><td>alle</td></tr>
+      <tr><td>Garage Manuela</td><td>Nr. 2</td><td>GPIO 25</td><td>nur Admin*</td></tr>
+    </table>
+    <p class="muted" style="margin-top:8px">* Der Admin kann jedes Tor pro Handy freigeben oder sperren.</p>
+    <ul>
+      <li>Ausgänge low-aktiv für Relais/Optokoppler, Impuls 800 ms (einstellbar 200–3000 ms), danach 0,9 s Sperre. Beim Start wird zuerst „aus“ gesetzt, dann der Ausgang eingeschaltet – kein Zucken beim Booten.</li>
+      <li>Optional pro Tor ein Endlagen-Kontakt „Tor zu“ (Reed-Kontakt gegen GND) an GPIO 4, 13, 14, 16–19, 21, 22, 32 oder 33. Damit kennt der ESP32 den echten Zustand und Auto-Zu/Auto-Auf werden sicher.</li>
+      <li><b>BOOT-Taste</b>: 3 s halten = Wartungsmodus (10 min: Admin-PIN neu setzen, neu koppeln). 10 s halten = Werkseinstellungen.</li>
+      <li><b>LED</b> (GPIO 2): kurzes Blitzen alle 3 s = läuft · langsam blinken = Einrichtung · schnell = Wartung · Doppelblitz = Kopplung.</li>
+    </ul>
+  </div>
+
+  <div class="card warn">
+    <h2><span class="n">!</span>Gut zu wissen</h2>
+    <ul>
+      <li>Ohne Endlagen-Kontakt wird nur geschätzt, ob ein Tor offen ist. Wurde es von Hand (Taster, Fernbedienung) geschlossen, kann Auto-Zu es wieder öffnen.</li>
+      <li>Auto-Auf ist pro Handy einzeln einzuschalten und vorsichtig eingestellt: öffnet nur ein Tor, das als „zu“ gilt, nachdem das Handy weg war und sich nähert. iPhone: WLAN-Einstellungen → „Private WLAN-Adresse“ auf <b>Fest</b>.</li>
+      <li>In dieser Firmware stehen keine Passwörter. PINs werden nie im Klartext übertragen, jede Anfrage ist signiert, der Funk zwischen Nr. 1 und Nr. 2 ist verschlüsselt.</li>
+    </ul>
+  </div>
+
+  <footer>Garage Tobi · <a href="https://github.com/lukpiesch-droid/tobis-garagen">Quellcode</a> · <a href="firmware/manifest.json">Update-Liste</a></footer>
+</main>
+<script>
+fetch("firmware/manifest.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(m){
+  document.getElementById("ver").textContent=m.version;
+  var ul=document.getElementById("files");ul.innerHTML="";
+  ["1","2"].forEach(function(n){var f=m.nodes[n];var li=document.createElement("li");var a=document.createElement("a");a.href="firmware/"+f.file;a.textContent=f.file;li.append(a," (Nr. "+n+", "+Math.round(f.size/1024)+" KB)");ul.append(li);});
+}).catch(function(){});
+</script>
+</body>
+</html>

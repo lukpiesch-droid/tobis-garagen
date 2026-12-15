@@ -1,0 +1,20 @@
+{
+ "product": "tobi-garage",
+ "version": "13.0.0",
+ "date": "2026-12-15",
+ "notes": "Komplett neu: Web-App für alle Handys, Einmal-Codes, Rechte und Zeiten pro Handy, Auto-Zu/Auto-Auf, verschlüsselter Funk Nr. 1 ↔ Nr. 2, Heimnetz mit Rückfall, Updates mit Rückfall-Schutz.",
+ "nodes": {
+  "1": {
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.0.0.bin",
+   "file": "tobi-garage-nr1-13.0.0.bin",
+   "size": 1221744,
+   "sha256": "39e72a88533eee8cd1c5fb0c383e529182a0f47a58dd92b7e90565337f5c485e"
+  },
+  "2": {
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.0.0.bin",
+   "file": "tobi-garage-nr2-13.0.0.bin",
+   "size": 1221776,
+   "sha256": "74818b6e2782d194eae2f3597c821844019df31e4c9b8ae9cb10037a674f7aaf"
+  }
+ }
+}
