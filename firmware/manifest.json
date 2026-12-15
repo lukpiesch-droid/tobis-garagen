@@ -1,20 +1,20 @@
 {
  "product": "tobi-garage",
- "version": "13.0.5",
+ "version": "13.0.6",
  "date": "2026-12-15",
- "notes": "Nr. 2 sendet eigenes Notweg-WLAN „Tobias 2“ (192.168.5.1) – kein Hängen mehr durch zwei gleiche WLANs. Notweg-WLAN wieder mit normalem DHCP wie bei der Villa (mobile Daten bleiben nutzbar).",
+ "notes": "Beide ESP32 senden „Tobias“ (192.168.4.1) mit getrennten Adressbereichen. Das Handy wechselt nur zum anderen ESP32, wenn dieser es mindestens 20 dB stärker hört (Test).",
  "nodes": {
   "1": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.0.5.bin",
-   "file": "tobi-garage-nr1-13.0.5.bin",
-   "size": 1222912,
-   "sha256": "b9dd8c2448495b49fcc7425fca631f42896f27bb1884bd8fbfb5f834478257df"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.0.6.bin",
+   "file": "tobi-garage-nr1-13.0.6.bin",
+   "size": 1224880,
+   "sha256": "202123f8547448507867bf954478b37f148e8b7ca6db90b677cd941bef439a12"
   },
   "2": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.0.5.bin",
-   "file": "tobi-garage-nr2-13.0.5.bin",
-   "size": 1222928,
-   "sha256": "3aef7e21060acd00f9df4c3340e1a633618f3741c3bb61c2f7bc8bf0beef725c"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.0.6.bin",
+   "file": "tobi-garage-nr2-13.0.6.bin",
+   "size": 1224896,
+   "sha256": "eb178d4e60aafb2e575d2ab83e79bc1e486b3d9eba4ce3cb1b360edaa57d4c79"
   }
  }
 }

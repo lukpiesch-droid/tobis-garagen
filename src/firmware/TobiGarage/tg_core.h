@@ -130,7 +130,7 @@ enum : uint8_t {
 
 // Funkrahmen-Typen, Befehle, Statusbits
 enum : uint8_t {
-  FT_HELLO = 1, FT_CMD = 2, FT_ACK = 3, FT_META = 4, FT_CHUNK = 5, FT_SYNCACK = 6, FT_LOG = 7,
+  FT_HELLO = 1, FT_CMD = 2, FT_ACK = 3, FT_META = 4, FT_CHUNK = 5, FT_SYNCACK = 6, FT_LOG = 7, FT_STEER = 8,
   FT_OFFER = 0x81, FT_REPLY = 0x82, FT_CONFIRM = 0x83, FT_DONE = 0x84
 };
 enum : uint8_t { ACT_PULSE = 1, ACT_CANCEL = 2, ACT_REBOOT = 3, ACT_OTA = 4, ACT_OTACHECK = 5, ACT_OPEN = 6 };
@@ -193,6 +193,8 @@ class TgPlatform {
   virtual void myMac(uint8_t mac[6]) = 0;
   virtual uint32_t freeHeap() = 0;
   virtual int linkChannel() = 0;
+  // WLAN-Umschaltung zwischen den beiden "Tobias"-Zugangspunkten (Daten vom Partner)
+  virtual void onSteer(const uint8_t*, size_t) {}
 };
 
 // ---------------------------------------------------------------- HTTP
@@ -295,6 +297,7 @@ class TgCore {
   bool maintenance() const;
   const TgSettings& settings() const { return set_; }
   void sendHelloNow();
+  void sendSteer(const uint8_t* d, size_t n);
   uint8_t node() const { return node_; }
   int ledPattern() const;  // 0 normal, 1 Wartung, 2 Kopplung, 3 Einrichtung
 

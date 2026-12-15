@@ -67,7 +67,7 @@ static QueueHandle_t g_linkQ;
 
 // Notweg-WLAN wie bei der Villa: normales DHCP (Router = ESP32), feste Adresse je Knoten.
 static void apConfig() {
-  WiFi.softAPConfig(IPAddress(TG_AP_IP), IPAddress(TG_AP_IP), IPAddress(255, 255, 255, 0));
+  WiFi.softAPConfig(IPAddress(TG_AP_IP), IPAddress(TG_AP_IP), IPAddress(255, 255, 255, 0), IPAddress(TG_AP_LEASE));
 }
 
 static inline void lock() { xSemaphoreTakeRecursive(g_lock, portMAX_DELAY); }
@@ -83,6 +83,15 @@ struct Watch {
 static Watch g_watch[TG_MAX_DEVICES * 2];
 static volatile int g_watchN = 0;
 static portMUX_TYPE g_watchMux = portMUX_INITIALIZER_UNLOCKED;
+// Handys, die gerade beim anderen ESP32 im WLAN sind (dort mitgehört, für die Umschaltung)
+struct SteerHeard {
+  uint8_t mac[6];
+  int8_t rssi;
+  uint32_t at;
+};
+static SteerHeard g_sh[8];
+static volatile int g_shN = 0;
+static void steerOnSteer(const uint8_t* d, size_t n);
 
 // Nur die Wurzelzertifikate, die für GitHub Pages in Frage kommen (spart ~60 KB gegenüber dem Komplettpaket)
 static mbedtls_x509_crt g_roots;
@@ -438,6 +447,7 @@ class EspPlatform : public TgPlatform {
   void reboot(uint32_t d) override { rebootAt = ms() + d; if (!rebootAt) rebootAt = 1; }
 
   // ---------------------------------------------------- Auto-Auf: Beobachtungsliste
+  void onSteer(const uint8_t* d, size_t n) override { steerOnSteer(d, n); }
   void setWatchList(const uint8_t (*m)[6], int n) override {
     if (n > TG_MAX_DEVICES * 2) n = TG_MAX_DEVICES * 2;
     portENTER_CRITICAL(&g_watchMux);
@@ -447,7 +457,7 @@ class EspPlatform : public TgPlatform {
     }
     g_watchN = n;
     portEXIT_CRITICAL(&g_watchMux);
-    if (wifiStarted) esp_wifi_set_promiscuous(n > 0);
+    if (wifiStarted) esp_wifi_set_promiscuous(n > 0 || g_shN > 0);
   }
   bool wifiStarted = false;
 
@@ -876,6 +886,13 @@ static void onSniff(void* buf, wifi_promiscuous_pkt_type_t type) {
   const wifi_promiscuous_pkt_t* p = (const wifi_promiscuous_pkt_t*)buf;
   if (p->rx_ctrl.sig_len < 24) return;
   const uint8_t* a2 = p->payload + 10;  // Sender-Adresse
+  int sn = g_shN;
+  for (int i = 0; i < sn; i++) {
+    if (g_sh[i].mac[5] != a2[5] || memcmp(g_sh[i].mac, a2, 6)) continue;
+    g_sh[i].rssi = p->rx_ctrl.rssi;
+    g_sh[i].at = (uint32_t)(esp_timer_get_time() / 1000);
+    break;
+  }
   int n = g_watchN;
   for (int i = 0; i < n; i++) {
     if (g_watch[i].mac[5] != a2[5] || memcmp(g_watch[i].mac, a2, 6)) continue;
@@ -883,6 +900,173 @@ static void onSniff(void* buf, wifi_promiscuous_pkt_type_t type) {
     g_watch[i].at = (uint32_t)(esp_timer_get_time() / 1000);
     g_watch[i].fresh = 1;
     return;
+  }
+}
+
+// ======================================================================= WLAN-Umschaltung
+// Jeder ESP32 meldet dem anderen jede Sekunde:
+//   A) seine eigenen WLAN-Gäste mit Signalstärke,  B) wie stark er die Gäste des anderen hört.
+// Hört der andere ein Handy mindestens TG_STEER_DB stärker, wird es hier abgemeldet und
+// verbindet sich neu – beim stärkeren ESP32. Kommt ein Handy dagegen ohne diesen Vorsprung
+// vom anderen ESP32 herüber, wird es zurückgeschickt (höchstens 3x pro Minute).
+struct SteerPeerCli {
+  uint8_t mac[6];
+  int8_t rssi;  // wie stark der andere sein eigenes Handy hört
+  uint32_t at;
+};
+static SteerPeerCli g_spc[8];
+static int g_spcN = 0;
+struct SteerMine {
+  uint8_t mac[6];
+  int8_t peerRssi;  // wie stark der andere unser Handy hört
+  uint32_t peerAt;
+  uint8_t better;   // wie oft hintereinander der andere >= 20 dB besser war
+  uint32_t kickUntil;
+};
+static SteerMine g_sm[10];
+struct SteerReject {
+  uint8_t mac[6];
+  uint32_t winStart;
+  uint8_t count;
+};
+static SteerReject g_srj[8];
+static uint8_t g_newSta[6];
+static volatile bool g_newStaPending = false;
+static uint32_t g_steerAt = 0;
+
+static SteerMine* steerMine(const uint8_t* mac, bool create) {
+  SteerMine* freeSlot = nullptr;
+  for (auto& m : g_sm) {
+    if (!memcmp(m.mac, mac, 6)) return &m;
+    if (!freeSlot && !m.mac[0] && !m.mac[1] && !m.mac[2] && !m.mac[3] && !m.mac[4] && !m.mac[5]) freeSlot = &m;
+  }
+  if (!create) return nullptr;
+  if (!freeSlot) freeSlot = &g_sm[0];
+  memset(freeSlot, 0, sizeof *freeSlot);
+  memcpy(freeSlot->mac, mac, 6);
+  return freeSlot;
+}
+
+static void steerKick(const uint8_t* mac) {
+  uint16_t aid = 0;
+  if (esp_wifi_ap_get_sta_aid(mac, &aid) == ESP_OK && aid) esp_wifi_deauth_sta(aid);
+}
+
+static void steerOnSteer(const uint8_t* d, size_t n) {
+  uint32_t now = millis();
+  if (n < 2) return;
+  size_t o = 0;
+  int ka = d[o++];
+  if (o + ka * 7 + 1 > n) return;
+  // A) Gäste des anderen -> mithören
+  g_spcN = 0;
+  portENTER_CRITICAL(&g_watchMux);
+  int old = g_shN;
+  SteerHeard keep[8];
+  memcpy(keep, g_sh, sizeof keep);
+  int sn = 0;
+  for (int i = 0; i < ka && i < 8; i++) {
+    const uint8_t* q = d + o + i * 7;
+    memcpy(g_spc[g_spcN].mac, q, 6);
+    g_spc[g_spcN].rssi = (int8_t)q[6];
+    g_spc[g_spcN].at = now;
+    g_spcN++;
+    SteerHeard h = {};
+    memcpy(h.mac, q, 6);
+    h.rssi = -127;
+    for (int j = 0; j < old; j++)
+      if (!memcmp(keep[j].mac, q, 6)) h = keep[j];
+    g_sh[sn++] = h;
+  }
+  g_shN = sn;
+  portEXIT_CRITICAL(&g_watchMux);
+  if ((old > 0) != (sn > 0)) esp_wifi_set_promiscuous(sn > 0 || g_watchN > 0);
+  o += ka * 7;
+  // B) wie stark der andere unsere Gäste hört
+  int kb = d[o++];
+  if (o + kb * 7 > n) return;
+  for (int i = 0; i < kb; i++) {
+    const uint8_t* q = d + o + i * 7;
+    SteerMine* m = steerMine(q, true);
+    m->peerRssi = (int8_t)q[6];
+    m->peerAt = now;
+  }
+}
+
+static void steerLoop() {
+  uint32_t now = millis();
+  // neu angemeldetes Handy: kommt es ohne 20-dB-Vorsprung vom anderen ESP32?
+  if (g_newStaPending) {
+    g_newStaPending = false;
+    uint8_t mac[6];
+    memcpy(mac, g_newSta, 6);
+    bool online = false;
+    lock();
+    online = core->linkOnline();
+    unlock();
+    if (online) {
+      for (int i = 0; i < g_spcN; i++) {
+        if (memcmp(g_spc[i].mac, mac, 6) || now - g_spc[i].at > 10000) continue;
+        int8_t mine = -127;
+        portENTER_CRITICAL(&g_watchMux);
+        for (int j = 0; j < g_shN; j++)
+          if (!memcmp(g_sh[j].mac, mac, 6) && now - g_sh[j].at < 5000) mine = g_sh[j].rssi;
+        portEXIT_CRITICAL(&g_watchMux);
+        if (mine == -127 || mine >= g_spc[i].rssi + TG_STEER_DB) break;  // unbekannt oder klar besser: bleiben
+        SteerReject* r = nullptr;
+        for (auto& x : g_srj) if (!memcmp(x.mac, mac, 6)) r = &x;
+        if (!r) { r = &g_srj[esp_random() % 8]; memset(r, 0, sizeof *r); memcpy(r->mac, mac, 6); }
+        if (now - r->winStart > 60000) { r->winStart = now; r->count = 0; }
+        if (r->count < 3) { r->count++; steerKick(mac); }
+        break;
+      }
+    }
+  }
+  if (now - g_steerAt < 1000) return;
+  g_steerAt = now;
+  wifi_sta_list_t list = {};
+  if (esp_wifi_ap_get_sta_list(&list) != ESP_OK) list.num = 0;
+  uint8_t buf[2 + 16 * 7];
+  size_t o = 0;
+  int ka = list.num > 8 ? 8 : list.num;
+  buf[o++] = (uint8_t)ka;
+  for (int i = 0; i < ka; i++) {
+    memcpy(buf + o, list.sta[i].mac, 6);
+    buf[o + 6] = (uint8_t)list.sta[i].rssi;
+    o += 7;
+  }
+  size_t cntAt = o++;
+  int kb = 0;
+  portENTER_CRITICAL(&g_watchMux);
+  for (int j = 0; j < g_shN && kb < 8; j++) {
+    if (now - g_sh[j].at > 3000) continue;
+    memcpy(buf + o, g_sh[j].mac, 6);
+    buf[o + 6] = (uint8_t)g_sh[j].rssi;
+    o += 7;
+    kb++;
+  }
+  portEXIT_CRITICAL(&g_watchMux);
+  buf[cntAt] = (uint8_t)kb;
+  bool online;
+  lock();
+  online = core->linkOnline();
+  if (online) core->sendSteer(buf, o);
+  unlock();
+  if (!online) return;
+  // eigene Gäste: hört der andere sie mindestens 20 dB stärker?
+  for (int i = 0; i < ka; i++) {
+    SteerMine* m = steerMine(list.sta[i].mac, false);
+    if (!m) continue;
+    if (now - m->peerAt > 2500) { m->better = 0; continue; }
+    if (m->peerRssi >= list.sta[i].rssi + TG_STEER_DB) {
+      if (++m->better >= 3 && (int32_t)(now - m->kickUntil) >= 0) {
+        m->better = 0;
+        m->kickUntil = now + 20000;  // nicht öfter als alle 20 s
+        steerKick(list.sta[i].mac);
+      }
+    } else {
+      m->better = 0;
+    }
   }
 }
 
@@ -1144,6 +1328,10 @@ static void onWifiEvent(arduino_event_id_t ev, arduino_event_info_t info) {
   switch (ev) {
     case ARDUINO_EVENT_WIFI_STA_GOT_IP: plat.onGotIp(); break;
     case ARDUINO_EVENT_WIFI_STA_DISCONNECTED: plat.onDisconnected(info.wifi_sta_disconnected.reason); break;
+    case ARDUINO_EVENT_WIFI_AP_STACONNECTED:
+      memcpy(g_newSta, info.wifi_ap_staconnected.mac, 6);
+      g_newStaPending = true;
+      break;
     default: break;
   }
 }
@@ -1173,7 +1361,7 @@ static void startWifi() {
   f.filter_mask = WIFI_PROMIS_FILTER_MASK_MGMT | WIFI_PROMIS_FILTER_MASK_DATA;
   esp_wifi_set_promiscuous_filter(&f);
   plat.wifiStarted = true;
-  esp_wifi_set_promiscuous(g_watchN > 0);
+  esp_wifi_set_promiscuous(g_watchN > 0 || g_shN > 0);
   MDNS.begin(host);
   MDNS.addService("http", "tcp", 80);
 }
@@ -1276,6 +1464,7 @@ void loop() {
   core->tick();
   unlock();
   plat.wifiLoop();
+  steerLoop();
   plat.hopLoop();
   plat.rateLoop();
   buttonAndLed();

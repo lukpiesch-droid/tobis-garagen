@@ -733,6 +733,10 @@ void TgCore::sendPeerCmd(uint8_t act, uint32_t devId, const char* who) {
   sendSealed(FT_CMD, pt, 35);
 }
 
+void TgCore::sendSteer(const uint8_t* d, size_t n) {
+  if (link_.paired && peer_.online && peer_.verified && n <= 200) sendSealed(FT_STEER, d, n);
+}
+
 void TgCore::sendHelloNow() {
   if (link_.paired) sendHello(true);
 }
@@ -979,6 +983,9 @@ void TgCore::handleSealed(const uint8_t*, uint8_t type, const uint8_t*, const ui
       p_->logAppend(r);
       break;
     }
+    case FT_STEER:
+      p_->onSteer(pt, n);
+      break;
   }
 }
 
