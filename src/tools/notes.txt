@@ -1,1 +1,1 @@
-Komplett neu: Web-App für alle Handys, Einmal-Codes, Rechte und Zeiten pro Handy, Auto-Zu/Auto-Auf, verschlüsselter Funk Nr. 1 ↔ Nr. 2, Heimnetz mit Rückfall, Updates mit Rückfall-Schutz.
+Web-Seite bleibt bedienbar, wenn der zweite ESP32 nicht erreichbar ist (Funkrufe ohne Partner als Broadcast, seltener).

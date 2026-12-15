@@ -664,7 +664,10 @@ void TgCore::sendSealed(uint8_t type, const uint8_t* pt, size_t n) {
   nonce[9] = nonce[10] = nonce[11] = 0;
   size_t L = tgc::seal(link_.key, f, 13, pt, n, tmp, nonce);
   memcpy(f + 13, tmp + 12, L - 12);
-  p_->linkSend(link_.peerMac, f, 13 + L - 12);
+  // Partner nicht erreichbar: als Broadcast senden. Broadcast wird nur einmal ausgestrahlt,
+  // ein Unicast ohne Empfänger dagegen vielfach wiederholt – im langsamen Long-Range-Funk
+  // blockiert das sonst den Funk, und das WLAN für Handys kommt kaum noch durch.
+  p_->linkSend(peer_.online ? link_.peerMac : nullptr, f, 13 + L - 12);
 }
 
 void TgCore::sendHello(bool asap) {
@@ -1136,7 +1139,8 @@ void TgCore::linkTick() {
     snprintf(t, sizeof t, "Nr. %u getrennt", link_.peerNode);
     logEvent(LOG_SYSTEM, 0xFF, SRC_SYSTEM, 0, "Funk", t);
   }
-  uint32_t iv = peer_.online ? 2000 : 1000;
+  // ohne Partner: die ersten 20 s jede Sekunde rufen, danach nur noch alle 3 s
+  uint32_t iv = peer_.online ? 2000 : ((int32_t)(ms - peer_.lastRx) < 27000 ? 1000 : 3000);
   if ((int32_t)(ms - lastHello_) >= (int32_t)iv) sendHello(!peer_.online);
   // Offene Befehle ohne Antwort
   for (int i = 0; i < 6; i++) {
