@@ -5,12 +5,13 @@ $base = "https://lukpiesch-droid.github.io/tobis-garagen"
 $macs = @{ "30:76:f5:93:f7:18" = 1; "f8:b3:b7:a2:8b:54" = 2 }
 Write-Host "=== Garage Tobi - Update (Einstellungen bleiben) ===" -ForegroundColor Cyan
 $et = Get-ChildItem "$env:LOCALAPPDATA\Arduino15\packages\esp32\tools\esptool_py" -Recurse -Filter esptool.exe -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
-$dir = Join-Path $env:TEMP "TobiGarage"; New-Item -ItemType Directory -Force $dir | Out-Null
+$dir = Join-Path $env:TEMP "TobiGarageUpd"; Remove-Item -Recurse -Force $dir -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force $dir | Out-Null
 $ver = (Invoke-RestMethod "$base/firmware/manifest.json?n=$(Get-Random)").version
 Write-Host "Firmware $ver wird geladen ..."
 foreach ($f in @("boot_app0.bin", "tobi-garage-nr1-$ver-usb.bin", "tobi-garage-nr2-$ver-usb.bin")) {
-  Invoke-WebRequest "$base/install/$f?n=$(Get-Random)" -OutFile (Join-Path $dir $f) -UseBasicParsing
+  Invoke-WebRequest "$base/install/${f}?n=$(Get-Random)" -OutFile (Join-Path $dir $f) -UseBasicParsing
 }
+foreach ($f in @("boot_app0.bin", "tobi-garage-nr1-$ver-usb.bin", "tobi-garage-nr2-$ver-usb.bin")) { if (-not (Test-Path (Join-Path $dir $f))) { Write-Host "=== ERGEBNIS: Download $f fehlgeschlagen - nichts geflasht ===" -ForegroundColor Red; return } }
 $ports = [System.IO.Ports.SerialPort]::GetPortNames() | Sort-Object -Unique
 $done = @()
 foreach ($p in $ports) {
