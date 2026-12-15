@@ -7,6 +7,7 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <ESPmDNS.h>
+#include <DNSServer.h>
 #include <esp_wifi.h>
 #include <esp_now.h>
 #include <esp_netif.h>
@@ -991,8 +992,35 @@ static esp_err_t apiHandler(httpd_req_t* req) {
   return sendJson(req, r.status, r.body);
 }
 
+// Internet-Prüfung der Handys beantworten: Sonst hält Android/iOS das WLAN "Tobias" für
+// "ohne Internet" und schickt bei eingeschalteten mobilen Daten alles übers Mobilnetz –
+// dann ist 192.168.4.1 nicht erreichbar.
+static DNSServer g_dns;
+static bool connCheck(httpd_req_t* req) {
+  const char* u = req->uri;
+  if (!strncmp(u, "/generate_204", 13) || !strncmp(u, "/gen_204", 8)) {
+    httpd_resp_set_status(req, "204 No Content");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    httpd_resp_send(req, nullptr, 0);
+    return true;
+  }
+  const char* body = nullptr;
+  if (!strncmp(u, "/hotspot-detect.html", 20) || !strncmp(u, "/library/test/success.html", 26))
+    body = "<HTML><HEAD><TITLE>Success</TITLE></HEAD><BODY>Success</BODY></HTML>";
+  else if (!strncmp(u, "/connecttest.txt", 16)) body = "Microsoft Connect Test";
+  else if (!strncmp(u, "/ncsi.txt", 9)) body = "Microsoft NCSI";
+  else if (!strncmp(u, "/canonical.html", 15)) body = "<meta http-equiv=\"refresh\" content=\"0;url=https://support.mozilla.org/kb/captive-portal\"/>";
+  else if (!strncmp(u, "/success.txt", 12)) body = "success\n";
+  if (!body) return false;
+  httpd_resp_set_type(req, strstr(u, ".txt") ? "text/plain" : "text/html");
+  httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+  httpd_resp_send(req, body, HTTPD_RESP_USE_STRLEN);
+  return true;
+}
+
 static esp_err_t getHandler(httpd_req_t* req) {
   if (!strncmp(req->uri, "/api/", 5)) return apiHandler(req);
+  if (connCheck(req)) return ESP_OK;
   char path[64];
   size_t pl = strcspn(req->uri, "?");
   if (pl >= sizeof path) pl = sizeof path - 1;
@@ -1142,6 +1170,8 @@ static void startWifi() {
   esp_wifi_set_promiscuous(g_watchN > 0);
   MDNS.begin(host);
   MDNS.addService("http", "tcp", 80);
+  g_dns.setErrorReplyCode(DNSReplyCode::NoError);
+  g_dns.start(53, "*", IPAddress(192, 168, 4, 1));
 }
 
 // ======================================================================= LED & BOOT-Taste
@@ -1242,6 +1272,7 @@ void loop() {
   core->tick();
   unlock();
   plat.wifiLoop();
+  g_dns.processNextRequest();
   plat.hopLoop();
   plat.rateLoop();
   buttonAndLed();

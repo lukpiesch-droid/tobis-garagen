@@ -1,20 +1,20 @@
 {
  "product": "tobi-garage",
- "version": "13.0.2",
+ "version": "13.0.3",
  "date": "2026-12-15",
- "notes": "Startseite: alle 4 Tore gleich groß im 2x2-Raster (Gäste mit 3 Toren: Haupttor groß).",
+ "notes": "Handy bleibt auch mit eingeschalteten mobilen Daten mit der Steuerung verbunden (Internet-Prüfung von Android/iOS wird beantwortet).",
  "nodes": {
   "1": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.0.2.bin",
-   "file": "tobi-garage-nr1-13.0.2.bin",
-   "size": 1221840,
-   "sha256": "d4fc685d838f2d0e4f0f02b935bb9ef61ca6bf0e0242e7fe9a10b2aef650e97e"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.0.3.bin",
+   "file": "tobi-garage-nr1-13.0.3.bin",
+   "size": 1229920,
+   "sha256": "d26cb9750c6aaa322d5cefea3233c97d94af51262cc7f47306cc73540f718396"
   },
   "2": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.0.2.bin",
-   "file": "tobi-garage-nr2-13.0.2.bin",
-   "size": 1221872,
-   "sha256": "16295634ce42ee7e177d51044bd0654c09b5299a6813ea6f113bf2b6dc0765cd"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.0.3.bin",
+   "file": "tobi-garage-nr2-13.0.3.bin",
+   "size": 1229936,
+   "sha256": "712fe7f3254a097eca46d0174929f18a50f8a3d5d73b05fa700771576b8e74ac"
   }
  }
 }
