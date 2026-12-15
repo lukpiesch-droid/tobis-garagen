@@ -1,20 +1,20 @@
 {
  "product": "tobi-garage",
- "version": "13.0.1",
+ "version": "13.0.2",
  "date": "2026-12-15",
- "notes": "Web-Seite bleibt bedienbar, wenn der zweite ESP32 nicht erreichbar ist (Funkrufe ohne Partner als Broadcast, seltener).",
+ "notes": "Startseite: alle 4 Tore gleich groß im 2x2-Raster (Gäste mit 3 Toren: Haupttor groß).",
  "nodes": {
   "1": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.0.1.bin",
-   "file": "tobi-garage-nr1-13.0.1.bin",
-   "size": 1221792,
-   "sha256": "051de0421e27018ec9ecf37994f7cfb0eafa3dd4ffa8bd56dfc14aa2adf78ec2"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.0.2.bin",
+   "file": "tobi-garage-nr1-13.0.2.bin",
+   "size": 1221840,
+   "sha256": "d4fc685d838f2d0e4f0f02b935bb9ef61ca6bf0e0242e7fe9a10b2aef650e97e"
   },
   "2": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.0.1.bin",
-   "file": "tobi-garage-nr2-13.0.1.bin",
-   "size": 1221808,
-   "sha256": "e5caed0a75c21c54579da1a0db0353dd4b196e9a7ef23a63e574df1615a33911"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.0.2.bin",
+   "file": "tobi-garage-nr2-13.0.2.bin",
+   "size": 1221872,
+   "sha256": "16295634ce42ee7e177d51044bd0654c09b5299a6813ea6f113bf2b6dc0765cd"
   }
  }
 }

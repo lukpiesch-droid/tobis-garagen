@@ -60,7 +60,7 @@ with sync_playwright() as pw:
     p.locator("input").nth(0).fill("Garage-Tobias-1")
     shot(p, "01c_setup_ap")
     p.click("text=Einrichtung abschließen")
-    p.wait_for_selector(".gate.big", timeout=15000)
+    p.wait_for_selector(".gates .gate:first-child", timeout=15000)
     p.wait_for_timeout(1800)
     ok("Startseite nach Einrichtung", p.locator(".hdr h1").inner_text().startswith("Garage · Admin"))
     shot(p, "02_home_admin")
@@ -81,10 +81,10 @@ with sync_playwright() as pw:
 
     print("Tor auslösen (gedrückt halten)")
     before = len(dbg("/dbg/pulses"))
-    p.locator(".gate.big").click()  # nur antippen: darf nicht auslösen
+    p.locator(".gates .gate:first-child").click()  # nur antippen: darf nicht auslösen
     p.wait_for_timeout(600)
     ok("Antippen löst nicht aus", len(dbg("/dbg/pulses")) == before)
-    hold(p, ".gate.big")
+    hold(p, ".gates .gate:first-child")
     p.wait_for_timeout(300)
     shot(p, "06_trigger_haupttor")
     ok("Halten löst Haupttor aus", any(x["pin"] == 26 for x in dbg("/dbg/pulses")[before:]))

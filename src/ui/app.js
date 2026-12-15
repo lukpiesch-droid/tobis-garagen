@@ -318,13 +318,16 @@
     var gs = visibleGates(), grid = homeRefs.grid;
     grid.replaceChildren();
     homeRefs.cards = {};
-    var bigIdx = gs.findIndex(function (g) { return g.i === 0; });
+    // gerade Anzahl (z. B. alle 4 Tore): gleich große Kacheln im Raster; sonst Haupttor groß
+    var even = gs.length > 1 && gs.length % 2 === 0;
+    var bigIdx = even ? -1 : gs.findIndex(function (g) { return g.i === 0; });
     if (bigIdx < 0 && gs.length === 1) bigIdx = 0;
+    grid.classList.toggle("even", even);
     var small = gs.filter(function (_, k) { return k !== bigIdx; });
     gs.forEach(function (g, k) {
       var cls = "gate " + GATE_COLORS[g.i];
       if (k === bigIdx) cls += " big";
-      else if (small.length % 2 === 1 && small[small.length - 1] === g) cls += " wide";
+      else if (!even && small.length % 2 === 1 && small[small.length - 1] === g) cls += " wide";
       var ring = '<svg class="ring" viewBox="0 0 118 118"><circle cx="59" cy="59" r="54"/></svg>';
       var el = h("div", { class: cls, tabindex: "0", role: "button", "aria-label": g.n },
         h("div", { class: "ic", html: ring + IC.house }),

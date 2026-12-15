@@ -18,6 +18,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .gates{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 .gate{min-width:0;--gc:var(--blue);--gl:#1d3c63;--gg:rgba(59,130,246,.44);--gg2:rgba(59,130,246,.14);--gp:#0f2240;--gb:rgba(59,130,246,.5);position:relative;border-radius:var(--r);border:1.5px solid var(--gl);background:linear-gradient(180deg,rgba(255,255,255,.018),rgba(0,0,0,.12)),var(--card);padding:26px 12px 22px;text-align:center;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;cursor:pointer;transition:transform .15s ease,border-color .25s,box-shadow .25s;min-height:244px;display:flex;flex-direction:column;align-items:center;justify-content:center;outline:none}
 .gate.big{grid-column:1/-1;min-height:292px}
+.gates.even .gate{min-height:228px;padding:22px 10px 20px}.gates.even .gate .ic{width:108px;height:108px;margin-bottom:18px}.gates.even .gate .ic svg.house{width:58px;height:58px}
 .gate.wide{grid-column:1/-1;min-height:120px;flex-direction:row;justify-content:flex-start;gap:18px;padding:18px 22px;text-align:left}
 .gate .txt{width:100%}
 .gate.wide .txt{flex:1;width:auto;min-width:0}
