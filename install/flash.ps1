@@ -1,6 +1,8 @@
-# Garage Tobi – beide ESP32 per USB flashen (Windows, nutzt esptool aus der Arduino-Installation)
+﻿# Garage Tobi – beide ESP32 per USB flashen (Windows, nutzt esptool aus der Arduino-Installation)
 # Erkennt Nr. 1 / Nr. 2 an der MAC-Adresse. Unbekannte ESP32 werden NICHT angefasst.
 $ErrorActionPreference = "Continue"
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+$ProgressPreference = "SilentlyContinue"
 $base = "https://lukpiesch-droid.github.io/tobis-garagen"
 $macs = @{ "a4:f0:0f:66:99:0c" = 1; "a4:f0:0f:66:ce:70" = 2 }
 Write-Host "=== Garage Tobi – Flashen ===" -ForegroundColor Cyan
