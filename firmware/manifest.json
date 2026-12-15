@@ -1,20 +1,20 @@
 {
  "product": "tobi-garage",
- "version": "13.0.3",
+ "version": "13.0.4",
  "date": "2026-12-15",
- "notes": "Handy bleibt auch mit eingeschalteten mobilen Daten mit der Steuerung verbunden (Internet-Prüfung von Android/iOS wird beantwortet).",
+ "notes": "WLAN Tobias als reines Lokal-Netz (ohne Router): Handy behält mobile Daten fürs Internet und erreicht die Steuerung parallel.",
  "nodes": {
   "1": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.0.3.bin",
-   "file": "tobi-garage-nr1-13.0.3.bin",
-   "size": 1229920,
-   "sha256": "d26cb9750c6aaa322d5cefea3233c97d94af51262cc7f47306cc73540f718396"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.0.4.bin",
+   "file": "tobi-garage-nr1-13.0.4.bin",
+   "size": 1222624,
+   "sha256": "2fbeead25ceccd75484a8b293f8fa3d68eabe5ca186e804dc972a827cd63e315"
   },
   "2": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.0.3.bin",
-   "file": "tobi-garage-nr2-13.0.3.bin",
-   "size": 1229936,
-   "sha256": "712fe7f3254a097eca46d0174929f18a50f8a3d5d73b05fa700771576b8e74ac"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.0.4.bin",
+   "file": "tobi-garage-nr2-13.0.4.bin",
+   "size": 1222656,
+   "sha256": "d367b69768a5260c07cc134b72e1ece35fb9d745750ca6bbc2f4b98b92c50b0d"
   }
  }
 }

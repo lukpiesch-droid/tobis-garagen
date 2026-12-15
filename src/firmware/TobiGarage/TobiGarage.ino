@@ -7,7 +7,8 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <ESPmDNS.h>
-#include <DNSServer.h>
+#include <esp_netif.h>
+#include "dhcpserver/dhcpserver.h"
 #include <esp_wifi.h>
 #include <esp_now.h>
 #include <esp_netif.h>
@@ -65,6 +66,20 @@ struct LinkMsg {
   uint8_t data[250];
 };
 static QueueHandle_t g_linkQ;
+
+// WLAN "Tobias" nur als lokales Netz anbieten: DHCP ohne Router und ohne DNS.
+// Android/iOS behalten so die mobilen Daten fürs Internet und erreichen 192.168.4.1
+// trotzdem direkt über das WLAN.
+static void apLocalOnly() {
+  esp_netif_t* ap = esp_netif_get_handle_from_ifkey("WIFI_AP_DEF");
+  if (!ap) return;
+  esp_netif_dhcps_stop(ap);
+  dhcps_offer_t o = 0;
+  esp_netif_dhcps_option(ap, ESP_NETIF_OP_SET, ESP_NETIF_ROUTER_SOLICITATION_ADDRESS, &o, sizeof o);
+  esp_netif_dhcps_option(ap, ESP_NETIF_OP_SET, ESP_NETIF_DOMAIN_NAME_SERVER, &o, sizeof o);
+  esp_netif_dhcps_start(ap);
+}
+
 static inline void lock() { xSemaphoreTakeRecursive(g_lock, portMAX_DELAY); }
 static inline void unlock() { xSemaphoreGiveRecursive(g_lock); }
 
@@ -581,6 +596,7 @@ class EspPlatform : public TgPlatform {
     if (apPending && (int32_t)(t - apAt) >= 0) {
       apPending = false;
       WiFi.softAP(TG_AP_SSID, apPass.c_str(), linkChannel() ? linkChannel() : homeCh, 0, 8);
+      apLocalOnly();
     }
     if (testing) {
       if (t - testStart > 75000) {
@@ -995,7 +1011,6 @@ static esp_err_t apiHandler(httpd_req_t* req) {
 // Internet-Prüfung der Handys beantworten: Sonst hält Android/iOS das WLAN "Tobias" für
 // "ohne Internet" und schickt bei eingeschalteten mobilen Daten alles übers Mobilnetz –
 // dann ist 192.168.4.1 nicht erreichbar.
-static DNSServer g_dns;
 static bool connCheck(httpd_req_t* req) {
   const char* u = req->uri;
   if (!strncmp(u, "/generate_204", 13) || !strncmp(u, "/gen_204", 8)) {
@@ -1156,6 +1171,7 @@ static void startWifi() {
   WiFi.onEvent(onWifiEvent);
   plat.apPass = s.apPass;
   WiFi.softAP(TG_AP_SSID, s.apPass, plat.homeCh, 0, 8);
+  apLocalOnly();
   plat.staSsid = s.staSsid;
   plat.staPass = s.staPass;
   plat.staWant = s.staSsid[0] != 0;
@@ -1170,8 +1186,6 @@ static void startWifi() {
   esp_wifi_set_promiscuous(g_watchN > 0);
   MDNS.begin(host);
   MDNS.addService("http", "tcp", 80);
-  g_dns.setErrorReplyCode(DNSReplyCode::NoError);
-  g_dns.start(53, "*", IPAddress(192, 168, 4, 1));
 }
 
 // ======================================================================= LED & BOOT-Taste
@@ -1272,7 +1286,6 @@ void loop() {
   core->tick();
   unlock();
   plat.wifiLoop();
-  g_dns.processNextRequest();
   plat.hopLoop();
   plat.rateLoop();
   buttonAndLed();

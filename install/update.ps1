@@ -28,3 +28,4 @@ foreach ($p in $ports) {
 }
 Write-Host ""
 if ($done) { Write-Host "=== ERGEBNIS: $($done -join ' | ') ===" -ForegroundColor Green } else { Write-Host "=== ERGEBNIS: kein bekannter ESP32 gefunden ===" -ForegroundColor Red }
+"$(Get-Date -Format s) UPDATE $ver : $($done -join ' | ')" | Out-File -Append -Encoding utf8 "$env:USERPROFILE\Downloads\GarageTobi-flash-log.txt"

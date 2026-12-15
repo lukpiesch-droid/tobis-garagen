@@ -1,6 +1,6 @@
 {
  "name": "Garage Tobi – ESP32 Nr. 2 (Nebentore)",
- "version": "13.0.3",
+ "version": "13.0.4",
  "new_install_prompt_erase": true,
  "builds": [
   {
@@ -19,7 +19,7 @@
      "offset": 57344
     },
     {
-     "path": "tobi-garage-nr2-13.0.3-usb.bin",
+     "path": "tobi-garage-nr2-13.0.4-usb.bin",
      "offset": 65536
     }
    ]
