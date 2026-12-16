@@ -744,6 +744,7 @@
         item("clock", st.t ? "" : "a", "Uhrzeit", st.t ? fmtDT(st.t) : "Nicht gestellt – wichtig für Zeitfenster", function () { go("time"); }),
         h("div", { class: "sec" }, "System"),
         item("cloud", a.upd ? "g" : "", "Firmware-Update", "V" + st.v + (a.upd ? " · Update " + a.upd + " verfügbar" : " · über Internet oder Datei"), function () { go("ota"); }),
+        item("share", "g", "App weitergeben", "Download-Link für Android · Anleitung fürs iPhone", sheetShareApp),
         item("list", "", "Protokoll", "Wer hat wann welches Tor bedient", function () { go("log"); }),
         item("power", "r", "Neustart & Werkseinstellungen", "Einzeln oder beide ESP32", function () { go("system"); }),
         item("info", "", "Info", "Version, Adressen, Laufzeit", function () { go("info"); }));
@@ -751,6 +752,7 @@
       app.append(
         item("door", "", "Meine Tore", st ? st.g.map(function (g) { return g.n; }).join(" · ") : "", function () { go(""); }),
         item("hand", "", "Bedienung", prefs.hold ? "Zum Auslösen gedrückt halten" : "Antippen löst sofort aus", function () { go("prefs"); }),
+        item("share", "g", "App weitergeben", "Download-Link für Android", sheetShareApp),
         item("info", "", "Info", "Version und Verbindung", function () { go("info"); }));
     }
   }
@@ -1029,6 +1031,47 @@
     if (r.ok) { codes = r.codes; drawList(); } else toast(r.msg || "Fehler", "bad");
   }
 
+  // Teilen: in der Android-App über das System-Teilen-Menü, im Browser über navigator.share
+  function canShare() { return !!(window.TobiApp && TobiApp.share) || !!navigator.share; }
+  function doShare(text) {
+    if (window.TobiApp && TobiApp.share) { try { TobiApp.share(text); return; } catch (e) {} }
+    if (navigator.share) navigator.share({ text: text }).catch(function () {});
+  }
+
+  var APP_URL = "https://lukpiesch-droid.github.io/tobis-garagen/app/GarageTobi.apk";
+  async function sheetShareApp() {
+    var admin = isAdmin();
+    var pw = admin ? await getApPass() : null;
+    var withPw = !!pw;
+    var ta = h("textarea", { class: "in", style: "min-height:230px;padding:14px;line-height:1.45", readonly: true });
+    function text() {
+      var l = ["Garage Tobi – Torsteuerung", ""];
+      l.push("Android: App hier laden und installieren:");
+      l.push(APP_URL);
+      l.push("(Beim Installieren „Aus dieser Quelle zulassen“ erlauben.)");
+      l.push("");
+      l.push("iPhone: Mit dem WLAN „Tobias“ verbinden, http://192.168.4.1 in Safari öffnen, dann Teilen → „Zum Home-Bildschirm“.");
+      l.push("");
+      l.push("WLAN: Tobias" + (withPw && pw ? " · Passwort: " + pw : ""));
+      l.push("Anmelden mit der PIN, die du vom Admin bekommst, oder mit einem Besucher-Code.");
+      return l.join("\n");
+    }
+    ta.value = text();
+    var qrBox = h("div", { class: "center", style: "margin:4px 0 12px" });
+    if (window.TGQR) qrBox.append(h("div", { class: "qr" }, TGQR.canvas(APP_URL, 200)), h("div", { class: "hint" }, "QR-Code: App-Download für Android"));
+    var pwTog = admin && pw ? toggle("WLAN-Passwort mitsenden", "Ohne Passwort kommt die Person nicht ins WLAN „Tobias“.", true, function (v) { withPw = v; ta.value = text(); }) : null;
+    function open(u) { window.location.href = u; }
+    openSheet(h("div", null, h("h2", null, "App weitergeben"), qrBox, pwTog, h("div", { class: "mt" }, ta),
+      h("div", { class: "actions" },
+        canShare() ? h("button", { class: "btn pri", onclick: function () { doShare(ta.value); } }, ic("share"), "Teilen …") : null,
+        h("div", { class: "row" },
+          h("button", { class: "btn", onclick: function () { open("https://wa.me/?text=" + encodeURIComponent(ta.value)); } }, "WhatsApp"),
+          h("button", { class: "btn", onclick: function () { open("sms:?&body=" + encodeURIComponent(ta.value)); } }, "SMS")),
+        h("div", { class: "row" },
+          h("button", { class: "btn", onclick: function () { open("mailto:?subject=" + encodeURIComponent("Garage Tobi – App") + "&body=" + encodeURIComponent(ta.value)); } }, "E-Mail"),
+          h("button", { class: "btn", onclick: function () { copyText(ta.value, ta); } }, ic("copy"), "Kopieren")))));
+  }
+
   async function shareCode(c) {
     var pw = await getApPass();
     var withPw = true;
@@ -1055,7 +1098,7 @@
     openSheet(h("div", null, h("h2", null, "Code teilen"), h("div", { class: "code center", style: "margin:6px 0 14px" }, fmtCode(c.c)),
       pwTog, h("div", { class: "mt" }, ta),
       h("div", { class: "actions" },
-        navigator.share ? h("button", { class: "btn pri", onclick: function () { navigator.share({ text: ta.value }).catch(function () {}); } }, ic("share"), "Teilen …") : null,
+        canShare() ? h("button", { class: "btn pri", onclick: function () { doShare(ta.value); } }, ic("share"), "Teilen …") : null,
         h("div", { class: "row" },
           h("button", { class: "btn", onclick: function () { open("https://wa.me/?text=" + encodeURIComponent(ta.value)); } }, "WhatsApp"),
           h("button", { class: "btn", onclick: function () { open("sms:?&body=" + encodeURIComponent(ta.value)); } }, "SMS")),

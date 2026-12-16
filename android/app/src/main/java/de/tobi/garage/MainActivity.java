@@ -22,6 +22,7 @@ import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -114,6 +115,7 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+        web.addJavascriptInterface(new Bridge(), "TobiApp");
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
 
         overlay = new LinearLayout(this);
@@ -146,6 +148,27 @@ public class MainActivity extends Activity {
 
         if (prefs.getString("pass", "").isEmpty()) askSettings(true);
         else connect();
+    }
+
+    /** Von der Web-Oberfläche aufrufbar: Teilen über das Android-Teilen-Menü. */
+    private class Bridge {
+        @JavascriptInterface
+        public void share(String text) {
+            ui.post(() -> {
+                Intent i = new Intent(Intent.ACTION_SEND);
+                i.setType("text/plain");
+                i.putExtra(Intent.EXTRA_TEXT, text);
+                try {
+                    startActivity(Intent.createChooser(i, "Teilen"));
+                } catch (ActivityNotFoundException ignored) {
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public String version() {
+            return "1.1.0";
+        }
     }
 
     private Button button(String text, boolean primary, View.OnClickListener l) {
