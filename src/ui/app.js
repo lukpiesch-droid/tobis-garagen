@@ -89,7 +89,8 @@
     if (s === 0) return "Aus";
     if (s < 60) return s + " s";
     if (s < 3600) return (s % 60 ? (s / 60).toFixed(1).replace(".", ",") : s / 60) + " min";
-    return (s % 3600 ? (s / 3600).toFixed(1).replace(".", ",") : s / 3600) + " h";
+    if (s < 86400 || s % 86400) return (s % 3600 ? (s / 3600).toFixed(1).replace(".", ",") : s / 3600) + " h";
+    return s / 86400 + (s === 86400 ? " Tag" : " Tage");
   }
   function fmtDT(t) { var d = new Date(t * 1000); return pad(d.getDate()) + "." + pad(d.getMonth() + 1) + "." + d.getFullYear() + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()); }
   function fmtDate(t) { var d = new Date(t * 1000); return pad(d.getDate()) + "." + pad(d.getMonth() + 1) + "." + d.getFullYear(); }
@@ -183,6 +184,30 @@
       box.append(c);
     });
     box.value = sel;
+    return box;
+  }
+  // Dauer-Auswahl: Zahl + Einheit (Minuten / Stunden / Tage), optional "ohne"
+  var DUR_U = { min: [60, "Minuten"], h: [3600, "Stunden"], d: [86400, "Tage"] };
+  function durPicker(defSecs, units, zeroLabel, maxSecs) {
+    var unit = units[0];
+    for (var i = units.length - 1; i >= 0; i--) if (defSecs > 0 && defSecs % DUR_U[units[i]][0] === 0) { unit = units[i]; break; }
+    var off = defSecs === 0 && !!zeroLabel;
+    var num = h("input", { class: "in", type: "number", inputmode: "numeric", min: "1", step: "1", value: String(defSecs > 0 ? defSecs / DUR_U[unit][0] : 1), style: "width:96px;flex:none;text-align:center" });
+    var us = chips(units.map(function (u) { return { t: DUR_U[u][1], v: u }; }), unit, false, function (v) { unit = v; setOff(false); });
+    var zero = zeroLabel ? chips([{ t: zeroLabel, v: 1 }], off ? [1] : [], true, function (v) { setOff(v.length > 0); }) : null;
+    var box = h("div", null, h("div", { style: "display:flex;gap:10px;align-items:center;flex-wrap:wrap" }, num, us), zero ? h("div", { style: "margin-top:8px" }, zero) : null);
+    function setOff(v) {
+      off = v;
+      num.style.opacity = us.style.opacity = v ? ".4" : "";
+      if (zero) zero.querySelectorAll(".chip").forEach(function (c) { c.classList.toggle("on", v); });
+    }
+    num.addEventListener("input", function () { if (off) setOff(false); });
+    setOff(off);
+    Object.defineProperty(box, "value", { get: function () {
+      if (off) return 0;
+      var n = Math.max(1, Math.round(+num.value || 1)), sec = n * DUR_U[unit][0];
+      return maxSecs ? Math.min(sec, maxSecs) : sec;
+    } });
     return box;
   }
   function selectEl(opts, val) {
@@ -947,25 +972,25 @@
       var btn = h("button", { class: "btn grn" }, ic("plus"), "Codes erzeugen");
       if (mode === "gate") {
         var gate = chips(gatesAvail.map(function (i) { return { t: gateName(i), v: i }; }), gatesAvail[0], false);
-        var ac = chips([{ t: "5 min", v: 300 }, { t: "3 min", v: 180 }, { t: "1 min", v: 60 }, { t: "ohne Auto-Zu", v: 0 }], 300, false);
-        var val = chips([{ t: "24 Stunden", v: 24 }, { t: "7 Tage", v: 168 }, { t: "30 Tage", v: 720 }], 24, false);
+        var ac = durPicker(300, ["min", "h"], "ohne Auto-Zu", 65535);
+        var val = durPicker(86400, ["min", "h", "d"], "unbegrenzt", 366 * 86400);
         formBox.append(h("div", { class: "card" }, h("h3", null, "Neuer Tor-Code"),
           h("p", null, "Öffnet das Tor einmal und schließt es danach automatisch."),
-          h("label", { class: "f" }, h("span", null, "Tor"), gate), h("label", { class: "f" }, h("span", null, "Schließt nach"), ac),
-          h("label", { class: "f" }, h("span", null, "Code gültig für"), val), h("label", { class: "f" }, h("span", null, "Anzahl"), cnt), field("Notiz", note), btn));
-        btn.addEventListener("click", function () { create({ t: 1, g: gate.value, ac: ac.value, h: val.value, k: cnt.value, n: note.value.trim() }, btn); });
+          h("label", { class: "f" }, h("span", null, "Tor"), gate), h("div", { class: "f" }, h("span", null, "Tor schließt nach dem Öffnen nach"), ac),
+          h("div", { class: "f" }, h("span", null, "Einlösezeit – Code gültig für"), val), h("label", { class: "f" }, h("span", null, "Anzahl"), cnt), field("Notiz", note), btn));
+        btn.addEventListener("click", function () { create({ t: 1, g: gate.value, ac: ac.value, vs: val.value, k: cnt.value, n: note.value.trim() }, btn); });
       } else {
         var gs = chips(gatesAvail.map(function (i) { return { t: gateName(i), v: i }; }), [0].filter(function (i) { return gatesAvail.indexOf(i) >= 0; }), true);
-        var days = chips([{ t: "1 Tag", v: 1 }, { t: "7 Tage", v: 7 }, { t: "30 Tage", v: 30 }, { t: "unbegrenzt", v: 0 }], 1, false);
-        var val2 = chips([{ t: "24 Stunden", v: 24 }, { t: "7 Tage", v: 168 }], 24, false);
+        var days = durPicker(86400, ["min", "h", "d"], "unbegrenzt", 3650 * 86400);
+        var val2 = durPicker(86400, ["min", "h", "d"], "unbegrenzt", 366 * 86400);
         formBox.append(h("div", { class: "card" }, h("h3", null, "Neuer Gast-Code"),
           h("p", null, "Damit legt sich ein Besucher einmalig einen eigenen Gast-Zugang an (mit Name)."),
-          h("label", { class: "f" }, h("span", null, "Erlaubte Tore"), gs), h("label", { class: "f" }, h("span", null, "Gast-Zugang gilt"), days),
-          h("label", { class: "f" }, h("span", null, "Code einlösbar für"), val2), h("label", { class: "f" }, h("span", null, "Anzahl"), cnt), field("Notiz", note), btn));
+          h("label", { class: "f" }, h("span", null, "Erlaubte Tore"), gs), h("div", { class: "f" }, h("span", null, "Dauer – Gast-Zugang gilt ab Einlösen"), days),
+          h("div", { class: "f" }, h("span", null, "Einlösezeit – Code einlösbar für"), val2), h("label", { class: "f" }, h("span", null, "Anzahl"), cnt), field("Notiz", note), btn));
         btn.addEventListener("click", function () {
           var mask = gs.value.reduce(function (a, j) { return a | (1 << j); }, 0);
           if (!mask) { toast("Bitte mindestens ein Tor wählen", "bad"); return; }
-          create({ t: 2, gs: mask, d: days.value, h: val2.value, k: cnt.value, n: note.value.trim() }, btn);
+          create({ t: 2, gs: mask, ds: days.value, vs: val2.value, k: cnt.value, n: note.value.trim() }, btn);
         });
       }
     }
@@ -983,11 +1008,11 @@
       var card = h("div", { class: "card" }, h("h3", null, mine.length ? "Aktive Codes" : "Keine aktiven Codes"));
       mine.sort(function (a, b) { return b.cr - a.cr; }).forEach(function (c) {
         var info = c.t === 1 ? gateName(c.g) + " · " + (c.ac ? "schließt nach " + fmtDur(c.ac) : "ohne Auto-Zu")
-          : ALL_GATES.filter(function (i) { return c.gs & (1 << i); }).map(gateName).join(", ") + " · " + (c.d ? c.d + (c.d === 1 ? " Tag" : " Tage") : "unbegrenzt");
+          : ALL_GATES.filter(function (i) { return c.gs & (1 << i); }).map(gateName).join(", ") + " · " + ((c.ds != null ? c.ds : c.d * 86400) ? "Zugang " + fmtDur(c.ds != null ? c.ds : c.d * 86400) : "Zugang unbegrenzt");
         card.append(h("div", { style: "padding:14px 0;border-bottom:1px solid var(--line)" },
           h("div", { class: "row", style: "align-items:center" },
             h("div", { style: "flex:1;min-width:0" }, h("div", { class: "code", style: "font-size:22px;letter-spacing:1px;white-space:nowrap" + (fresh.indexOf(c.id) >= 0 ? ";color:#86efac" : "") }, fmtCode(c.c)),
-              h("div", { class: "hint", style: "margin:4px 0 0" }, info + (c.n ? " · " + c.n : "") + (c.vu ? " · bis " + fmtDT(c.vu) : ""))),
+              h("div", { class: "hint", style: "margin:4px 0 0" }, info + (c.n ? " · " + c.n : "") + (c.vu ? " · einlösbar bis " + fmtDT(c.vu) : " · ohne Ablauf"))),
             h("div", { style: "flex:none;display:flex;flex-direction:column;gap:8px" },
               h("button", { class: "btn sm", "aria-label": "Teilen", onclick: function () { shareCode(c); } }, ic("share")),
               h("button", { class: "btn sm dng", "aria-label": "Löschen", onclick: async function () {

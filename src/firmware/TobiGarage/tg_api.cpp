@@ -1,5 +1,11 @@
 // Garage Tobi – HTTP-API (JSON). Statische Dateien liefert die Plattform.
 #include "tg_core.h"
+
+// Gast-Code: Dauer des Zugangs in Sekunden (Einheit in _r: 0 Tage, 1 Minuten, 2 Stunden)
+static uint32_t codeGuestSecs(const TgCode& c) {
+  uint32_t u = c._r == 1 ? 60u : c._r == 2 ? 3600u : 86400u;
+  return (uint32_t)c.guestDays * u;
+}
 #include "tg_crypto.h"
 #include "cJSON.h"
 #include <string.h>
@@ -444,7 +450,7 @@ void TgCore::apiLogin(const TgReq& q, TgRes& res) {
   if (usedCode >= 0) {
     TgCode& c = code_[usedCode];
     d.gates = c.gates ? c.gates : TG_GUEST_DEFAULT_GATES;
-    if (c.guestDays) d.validUntil = t + (uint32_t)c.guestDays * 86400u;
+    if (c.guestDays) d.validUntil = t + codeGuestSecs(c);
     char tx[24];
     snprintf(tx, sizeof tx, "Gast-Code %.4s…", c.code);
     logEvent(LOG_CODE, 0xFF, SRC_CODE, d.id, name, tx);
@@ -946,10 +952,13 @@ void TgCore::apiAdmin(int s, const TgReq& q, TgRes& res) {
   } else if (!strcmp(a, "codes") || !strcmp(a, "code-new")) {
     cJSON* made = nullptr;
     if (!strcmp(a, "code-new")) {
-      int type = (int)jnum(b, "t", 1), k = (int)jnum(b, "k", 1), hrs = (int)jnum(b, "h", 24);
+      int type = (int)jnum(b, "t", 1), k = (int)jnum(b, "k", 1);
+      // Einlösefrist in Sekunden ("vs", 0 = unbegrenzt); älteres "h" (Stunden) geht weiter
+      double vsd = jhas(b, "vs") ? jnum(b, "vs", 86400) : jnum(b, "h", 24) * 3600.0;
+      uint32_t vs = vsd <= 0 ? 0 : vsd < 60 ? 60 : vsd > 366.0 * 86400 ? 366u * 86400u : (uint32_t)vsd;
       if (type != CODE_GATE && type != CODE_GUEST) type = CODE_GATE;
       k = k < 1 ? 1 : k > 5 ? 5 : k;
-      if (hrs > 0 && !tv) { cJSON_Delete(b); cJSON_Delete(j); return err(res, 409, "clock", "Bitte zuerst die Uhr stellen (Einstellungen → Uhrzeit)"); }
+      if (vs > 0 && !tv) { cJSON_Delete(b); cJSON_Delete(j); return err(res, 409, "clock", "Bitte zuerst die Uhr stellen (Einstellungen → Uhrzeit)"); }
       int freeN = 0;
       for (auto& c : code_)
         if (!c.id) freeN++;
@@ -964,15 +973,23 @@ void TgCore::apiAdmin(int s, const TgReq& q, TgRes& res) {
         c.type = type;
         int g = (int)jnum(b, "g", 0);
         c.gate = g < 0 || g >= TG_GATES ? 0 : g;
-        int ac = (int)jnum(b, "ac", 300);
-        c.closeAfter = ac <= 0 ? 0 : ac < 10 ? 10 : ac > 14400 ? 14400 : ac;
+        double ac = jnum(b, "ac", 300);
+        c.closeAfter = ac <= 0 ? 0 : ac < 10 ? 10 : ac > 65535 ? 65535 : (uint16_t)ac;
         c.gates = ((int)jnum(b, "gs", TG_GUEST_DEFAULT_GATES)) & TG_ALL_GATES;
-        int dd = (int)jnum(b, "d", 1);
-        c.guestDays = dd < 0 ? 0 : dd > 3650 ? 3650 : dd;
+        // Gast-Zugang: Dauer in Sekunden ("ds", 0 = unbegrenzt), gespeichert als Zahl + Einheit
+        double ds = jhas(b, "ds") ? jnum(b, "ds", 86400) : jnum(b, "d", 1) * 86400.0;
+        if (ds <= 0) { c.guestDays = 0; c._r = 0; }
+        else {
+          if (ds > 3650.0 * 86400) ds = 3650.0 * 86400;
+          uint32_t sec = (uint32_t)ds;
+          if (sec % 86400 == 0) { c._r = 0; c.guestDays = sec / 86400; }
+          else if (sec % 3600 == 0 && sec / 3600 <= 65535) { c._r = 2; c.guestDays = sec / 3600; }
+          else { uint32_t m = (sec + 59) / 60; if (m > 65535) { c._r = 2; c.guestDays = (sec + 3599) / 3600; } else { c._r = 1; c.guestDays = m; } }
+        }
         char nt[20];
         if (cleanName(jstr(b, "n"), nt, sizeof nt)) scpy(c.note, nt, sizeof c.note);
         c.created = tv ? t : 0;
-        c.validUntil = hrs > 0 ? t + (uint32_t)hrs * 3600u : 0;
+        c.validUntil = vs > 0 ? t + vs : 0;
         // 10 Ziffern, eindeutig
         bool uniq;
         do {
@@ -1003,6 +1020,7 @@ void TgCore::apiAdmin(int s, const TgReq& q, TgRes& res) {
       cJSON_AddNumberToObject(o, "ac", c.closeAfter);
       cJSON_AddNumberToObject(o, "gs", c.gates);
       cJSON_AddNumberToObject(o, "d", c.guestDays);
+      cJSON_AddNumberToObject(o, "ds", (double)codeGuestSecs(c));
       cJSON_AddStringToObject(o, "c", c.code);
       cJSON_AddStringToObject(o, "n", c.note);
       cJSON_AddNumberToObject(o, "cr", c.created);

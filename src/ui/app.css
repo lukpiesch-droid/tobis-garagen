@@ -97,8 +97,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .kv{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);font-size:15.5px}
 .kv:last-child{border-bottom:none}
 .kv span{color:var(--muted)}.kv b{text-align:right;font-weight:700;word-break:break-all}
-label.f{display:block;margin:0 0 14px}
-label.f>span{display:block;color:var(--muted);font-size:14px;font-weight:700;letter-spacing:.3px;margin:0 0 8px 4px}
+label.f,div.f{display:block;margin:0 0 14px}
+label.f>span,div.f>span{display:block;color:var(--muted);font-size:14px;font-weight:700;letter-spacing:.3px;margin:0 0 8px 4px}
 .in{width:100%;min-height:54px;border-radius:16px;border:1.5px solid var(--line2);background:#071120;padding:0 16px;font-size:17px;outline:none;transition:border-color .2s}
 .in:focus{border-color:var(--blue)}
 select.in{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,#8a9ab0 50%),linear-gradient(135deg,#8a9ab0 50%,transparent 50%);background-position:calc(100% - 22px) 50%,calc(100% - 16px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:40px}

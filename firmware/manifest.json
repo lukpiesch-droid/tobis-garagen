@@ -1,20 +1,20 @@
 {
  "product": "tobi-garage",
- "version": "13.0.7",
+ "version": "13.1.0",
  "date": "2026-12-16",
- "notes": "Zurück zur stabilen Variante: „Tobias“ (Nr. 1, 192.168.4.1) und „Tobias 2“ (Nr. 2, 192.168.5.1). 20-dB-Umschaltung abgeschaltet.",
+ "notes": "Beide ESP32 wieder unter 192.168.4.1 („Tobias“ / Notweg „Tobias 2“). Einmal-Codes: Dauer und Einlösezeit frei in Minuten, Stunden oder Tagen.",
  "nodes": {
   "1": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.0.7.bin",
-   "file": "tobi-garage-nr1-13.0.7.bin",
-   "size": 1223120,
-   "sha256": "2e4d6a94abd60702b0de40e01d830494b38c8ff4e9c537c55149864a1100c87c"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.1.0.bin",
+   "file": "tobi-garage-nr1-13.1.0.bin",
+   "size": 1224080,
+   "sha256": "ea70afc6c93e74b620e8e04e29ca6ce3ec9c0d0557263c5938794ca34eb09b18"
   },
   "2": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.0.7.bin",
-   "file": "tobi-garage-nr2-13.0.7.bin",
-   "size": 1223152,
-   "sha256": "adb6abc28fb96f2282168546518eda8686e631380f200555a59fe9437fece4fd"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.1.0.bin",
+   "file": "tobi-garage-nr2-13.1.0.bin",
+   "size": 1224112,
+   "sha256": "4a5634822724b74bd3066d5f4f76eca788829db114bf5353c2b066a653598bbb"
   }
  }
 }
