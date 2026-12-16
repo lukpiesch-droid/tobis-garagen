@@ -1,20 +1,20 @@
 {
  "product": "tobi-garage",
- "version": "13.0.6",
- "date": "2026-12-15",
- "notes": "Beide ESP32 senden „Tobias“ (192.168.4.1) mit getrennten Adressbereichen. Das Handy wechselt nur zum anderen ESP32, wenn dieser es mindestens 20 dB stärker hört (Test).",
+ "version": "13.0.7",
+ "date": "2026-12-16",
+ "notes": "Zurück zur stabilen Variante: „Tobias“ (Nr. 1, 192.168.4.1) und „Tobias 2“ (Nr. 2, 192.168.5.1). 20-dB-Umschaltung abgeschaltet.",
  "nodes": {
   "1": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.0.6.bin",
-   "file": "tobi-garage-nr1-13.0.6.bin",
-   "size": 1224880,
-   "sha256": "202123f8547448507867bf954478b37f148e8b7ca6db90b677cd941bef439a12"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.0.7.bin",
+   "file": "tobi-garage-nr1-13.0.7.bin",
+   "size": 1223120,
+   "sha256": "2e4d6a94abd60702b0de40e01d830494b38c8ff4e9c537c55149864a1100c87c"
   },
   "2": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.0.6.bin",
-   "file": "tobi-garage-nr2-13.0.6.bin",
-   "size": 1224896,
-   "sha256": "eb178d4e60aafb2e575d2ab83e79bc1e486b3d9eba4ce3cb1b360edaa57d4c79"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.0.7.bin",
+   "file": "tobi-garage-nr2-13.0.7.bin",
+   "size": 1223152,
+   "sha256": "adb6abc28fb96f2282168546518eda8686e631380f200555a59fe9437fece4fd"
   }
  }
 }

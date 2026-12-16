@@ -953,6 +953,7 @@ static void steerKick(const uint8_t* mac) {
 }
 
 static void steerOnSteer(const uint8_t* d, size_t n) {
+  if (TG_STEER_DB <= 0) return;
   uint32_t now = millis();
   if (n < 2) return;
   size_t o = 0;
@@ -994,6 +995,7 @@ static void steerOnSteer(const uint8_t* d, size_t n) {
 }
 
 static void steerLoop() {
+  if (TG_STEER_DB <= 0) return;
   uint32_t now = millis();
   // neu angemeldetes Handy: kommt es ohne 20-dB-Vorsprung vom anderen ESP32?
   if (g_newStaPending) {
