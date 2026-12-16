@@ -727,7 +727,7 @@
         item("user", "", "Anmelden", "Mit Admin- oder Gast-PIN", sheetLogin),
         item("spark", "g", "Besucher-Code", "Einmal-Code für ein Tor oder einen Gast-Zugang", sheetCode),
         S.hello.maint ? item("key", "a", "Admin-PIN neu setzen", "Wartungsmodus ist aktiv", sheetResetAdmin) : null,
-        h("div", { class: "sec" }, "System"), item("info", "", "Info", "Version und Netzwerk", function () { go("info"); }));
+        h("div", { class: "sec" }, "System"), appItem(), item("info", "", "Info", "Version und Netzwerk", function () { go("info"); }));
       return;
     }
     var admin = isAdmin(), a = st && st.adm, me = st ? st.me : { name: c.name, role: c.role };
@@ -752,6 +752,7 @@
         item("clock", st.t ? "" : "a", "Uhrzeit", st.t ? fmtDT(st.t) : "Nicht gestellt – wichtig für Zeitfenster", function () { go("time"); }),
         h("div", { class: "sec" }, "System"),
         item("cloud", a.upd ? "g" : "", "Firmware-Update", "V" + st.v + (a.upd ? " · Update " + a.upd + " verfügbar" : " · über Internet oder Datei"), function () { go("ota"); }),
+        appItem(),
         item("share", "g", "App weitergeben", "Download-Link für Android · Anleitung fürs iPhone", sheetShareApp),
         item("list", "", "Protokoll", "Wer hat wann welches Tor bedient", function () { go("log"); }),
         item("power", "r", "Neustart & Werkseinstellungen", "Einzeln oder beide ESP32", function () { go("system"); }),
@@ -760,6 +761,7 @@
       app.append(
         item("door", "", "Meine Tore", st ? st.g.map(function (g) { return g.n; }).join(" · ") : "", function () { go(""); }),
         item("hand", "", "Bedienung", prefs.hold ? "Zum Auslösen gedrückt halten" : "Antippen löst sofort aus", function () { go("prefs"); }),
+        appItem(),
         item("share", "g", "App weitergeben", "Download-Link für Android", sheetShareApp),
         item("info", "", "Info", "Version und Verbindung", function () { go("info"); }));
     }
@@ -1401,6 +1403,36 @@
   }
 
   // ------------------------------------------------------------ Update
+  // ---------------------------------------------------- Android-App: Version & Update
+  function inApp() { return !!(window.TobiApp && TobiApp.version); }
+  function appVer() { try { return TobiApp.version(); } catch (e) { return "?"; } }
+  function appItem() {
+    if (!inApp()) return null;
+    return item("phones", "", "App „Garage Tobi“", "Version " + appVer() + " · nach Update suchen", sheetAppUpdate);
+  }
+  function sheetAppUpdate() {
+    var res = h("div", { class: "mt" }, h("p", { class: "hint" }, "Suche nach Update …"));
+    var dl = h("button", { class: "btn pri", style: "display:none", onclick: function () { try { TobiApp.openUpdate(); } catch (e) {} } }, ic("cloud"), "Update herunterladen");
+    var again = h("button", { class: "btn", onclick: check }, "Erneut suchen");
+    openSheet(h("div", null, h("h2", null, "App „Garage Tobi“"),
+      h("div", { class: "kv" }, h("span", null, "Installiert"), h("b", null, "Version " + appVer())), res,
+      h("div", { class: "actions" }, dl, again),
+      h("p", { class: "hint" }, "Das Update wird im Browser über dein normales Internet (5G oder Heim-WLAN) geladen. Danach die Datei antippen und installieren – Einstellungen und Anmeldung bleiben erhalten.")));
+    function check() {
+      fill(res, h("p", { class: "hint" }, "Suche nach Update …"));
+      dl.style.display = "none";
+      window.tobiAppUpdate = function (r) {
+        if (!r || !r.ok) { fill(res, h("p", null, r && r.noNet ? "Kein Internet – bitte mobile Daten oder Heim-WLAN einschalten." : "Update-Suche fehlgeschlagen.")); dl.style.display = ""; return; }
+        var newer = r.latestCode > r.curCode;
+        fill(res, h("div", { class: "kv" }, h("span", null, "Neueste Version"), h("b", { style: newer ? "color:#86efac" : "" }, r.latest || "–")),
+          h("p", null, newer ? "Ein Update ist verfügbar." : "Die App ist aktuell."));
+        dl.style.display = newer ? "" : "none";
+      };
+      try { TobiApp.checkUpdate(); } catch (e) { fill(res, h("p", null, "Update-Suche nicht möglich.")); }
+    }
+    check();
+  }
+
   // Auswahl, mit welchem ESP32 das Handy verbunden ist (nur in der Android-App umschaltbar)
   function espPicker() {
     var my = (S.st && S.st.node) || (S.hello && S.hello.node);
@@ -1553,7 +1585,7 @@
     var nodes = st ? st.nodes : [];
     app.append(header("Info", null, { back: true, page: true }),
       h("div", { class: "card" }, h("h3", null, "Garage Tobi"),
-        kv("Verbunden mit", "ESP32 Nr. " + hh.node), kv("Firmware", "V" + hh.v), kv("Adresse", location.host),
+        kv("Verbunden mit", "ESP32 Nr. " + hh.node), kv("Firmware", "V" + hh.v), inApp() ? kv("App", appVer()) : null, kv("Adresse", location.host),
         kv("Uhr", hh.t ? fmtDT(hh.t) : "nicht gestellt")),
       nodes.map(function (n) {
         return h("div", { class: "card" }, h("h3", null, "ESP32 Nr. " + n.n + (n.me ? " (dieser)" : "")),

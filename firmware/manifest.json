@@ -1,20 +1,20 @@
 {
  "product": "tobi-garage",
- "version": "13.2.0",
+ "version": "13.2.1",
  "date": "2026-12-16",
- "notes": "Tore & Hardware: angezeigten Zustand von Hand korrigieren (offen / geschlossen). Firmware-Update: Anzeige, mit welchem ESP32 verbunden – in der Android-App gezielt wählbar.",
+ "notes": "In der Android-App: App-Version anzeigen und nach App-Updates suchen (Einstellungen → App „Garage Tobi“).",
  "nodes": {
   "1": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.2.0.bin",
-   "file": "tobi-garage-nr1-13.2.0.bin",
-   "size": 1226000,
-   "sha256": "b4e6f960a9c947e6f8940b0454b328b3a787adc6e0c65ebf9c39871e83150e3a"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.2.1.bin",
+   "file": "tobi-garage-nr1-13.2.1.bin",
+   "size": 1226512,
+   "sha256": "9e9f3e12a93839f63ae141717f83025f1cf78d3e6551263b66ab24a159a54d0c"
   },
   "2": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.2.0.bin",
-   "file": "tobi-garage-nr2-13.2.0.bin",
-   "size": 1226016,
-   "sha256": "a26f4a54a10a4df775b99547e938a03fe897fdd578fca2d96b7607064d5573d6"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.2.1.bin",
+   "file": "tobi-garage-nr2-13.2.1.bin",
+   "size": 1226528,
+   "sha256": "880049a739c0b130b8befa0e7d207c7d35166acb15d81f0ee272368d216f28a4"
   }
  }
 }

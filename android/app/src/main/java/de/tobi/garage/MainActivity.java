@@ -47,6 +47,8 @@ import android.widget.TextView;
 public class MainActivity extends Activity {
     private static final int BG = 0xFF050A14;
     private static final int REQ_FILE = 7;
+    static final String APK_URL = "https://lukpiesch-droid.github.io/tobis-garagen/app/GarageTobi.apk";
+    static final String VER_URL = "https://lukpiesch-droid.github.io/tobis-garagen/app/version.json";
 
     private WebView web;
     private LinearLayout overlay;
@@ -168,7 +170,24 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String version() {
-            return "1.2.0";
+            return appVersion();
+        }
+
+        /** Neueste App-Version über das Internet (5G/Heim-WLAN) abfragen, Ergebnis an tobiAppUpdate(). */
+        @JavascriptInterface
+        public void checkUpdate() {
+            checkAppUpdate();
+        }
+
+        /** Neue APK im Browser laden (läuft übers normale Internet, nicht über „Tobias“). */
+        @JavascriptInterface
+        public void openUpdate() {
+            ui.post(() -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(APK_URL)));
+                } catch (ActivityNotFoundException ignored) {
+                }
+            });
         }
 
         /** WLAN-Kennungen beider ESP32 merken ({"1":"aa:bb:..","2":".."}). */
@@ -198,6 +217,83 @@ public class MainActivity extends Activity {
                 loaded = false;
                 connect();
             });
+        }
+    }
+
+    String appVersion() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "?";
+        }
+    }
+
+    long appCode() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode();
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private void jsResult(String json) {
+        ui.post(() -> web.evaluateJavascript("window.tobiAppUpdate&&window.tobiAppUpdate(" + json + ")", null));
+    }
+
+    /** Die App hängt am WLAN „Tobias“ (ohne Internet) – für die Abfrage ein Internet-Netz anfordern. */
+    void checkAppUpdate() {
+        NetworkRequest req = new NetworkRequest.Builder()
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                .build();
+        final boolean[] done = {false};
+        ConnectivityManager.NetworkCallback c = new ConnectivityManager.NetworkCallback() {
+            @Override
+            public void onAvailable(Network n) {
+                if (done[0]) return;
+                done[0] = true;
+                final ConnectivityManager.NetworkCallback self = this;
+                new Thread(() -> {
+                    String res;
+                    try {
+                        java.net.HttpURLConnection h = (java.net.HttpURLConnection) n.openConnection(new java.net.URL(VER_URL + "?t=" + System.currentTimeMillis()));
+                        h.setConnectTimeout(8000);
+                        h.setReadTimeout(8000);
+                        h.setUseCaches(false);
+                        java.io.InputStream in = h.getInputStream();
+                        java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                        byte[] b = new byte[2048];
+                        int k;
+                        while ((k = in.read(b)) > 0) bo.write(b, 0, k);
+                        in.close();
+                        org.json.JSONObject o = new org.json.JSONObject(bo.toString("UTF-8"));
+                        org.json.JSONObject r = new org.json.JSONObject();
+                        r.put("ok", true);
+                        r.put("cur", appVersion());
+                        r.put("curCode", appCode());
+                        r.put("latest", o.optString("name"));
+                        r.put("latestCode", o.optLong("code"));
+                        res = r.toString();
+                    } catch (Exception e) {
+                        res = "{\"ok\":false,\"cur\":\"" + appVersion() + "\"}";
+                    }
+                    try {
+                        cm.unregisterNetworkCallback(self);
+                    } catch (Exception ignored) {
+                    }
+                    jsResult(res);
+                }).start();
+            }
+
+            @Override
+            public void onUnavailable() {
+                jsResult("{\"ok\":false,\"cur\":\"" + appVersion() + "\",\"noNet\":true}");
+            }
+        };
+        try {
+            cm.requestNetwork(req, c, 10000);
+        } catch (Exception e) {
+            jsResult("{\"ok\":false,\"cur\":\"" + appVersion() + "\"}");
         }
     }
 
