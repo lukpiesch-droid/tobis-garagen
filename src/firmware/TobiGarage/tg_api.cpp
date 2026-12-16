@@ -318,6 +318,22 @@ void TgCore::apiHello(TgRes& res) {
   cJSON_AddBoolToObject(j, "paired", link_.paired);
   cJSON_AddBoolToObject(j, "peer", peer_.online);
   cJSON_AddBoolToObject(j, "peerSetup", peer_.online && peer_.setupDone);
+  {
+    // WLAN-Kennung (BSSID) beider "Tobias"-Zugangspunkte: AP-MAC = Basis-MAC + 1
+    uint8_t m[6];
+    char b[18];
+    cJSON* bs = cJSON_AddObjectToObject(j, "bss");
+    p_->myMac(m);
+    m[5]++;
+    snprintf(b, sizeof b, "%02x:%02x:%02x:%02x:%02x:%02x", m[0], m[1], m[2], m[3], m[4], m[5]);
+    cJSON_AddStringToObject(bs, node_ == 1 ? "1" : "2", b);
+    if (link_.paired) {
+      memcpy(m, link_.peerMac, 6);
+      m[5]++;
+      snprintf(b, sizeof b, "%02x:%02x:%02x:%02x:%02x:%02x", m[0], m[1], m[2], m[3], m[4], m[5]);
+      cJSON_AddStringToObject(bs, node_ == 1 ? "2" : "1", b);
+    }
+  }
   cJSON_AddStringToObject(j, "ap", TG_AP_SSID);
   cJSON* ga = cJSON_AddArrayToObject(j, "gates");
   for (int g = 0; g < TG_GATES; g++) {
@@ -680,14 +696,18 @@ void TgCore::apiGate(int s, const TgReq& q, TgRes& res) {
   int g = (int)jnum(b, "g", -1);
   const char* a = jstr(b, "a");
   bool cancel = a && !strcmp(a, "cancel");
+  bool mark = a && !strcmp(a, "mark");
+  const char* to = jstr(b, "to");
+  uint16_t markTo = to && !strcmp(to, "open") ? GS_OPEN : GS_CLOSED;
   cJSON_Delete(b);
+  if (mark && dev_[s].role != ROLE_ADMIN) return err(res, 403, "admin", "Nur für Admins");
   if (g < 0 || g >= TG_GATES || !gateVisible(s, g)) return err(res, 404, "gate", "Unbekanntes Tor");
   const char* why = "";
   if (!canUse(s, g, &why)) return err(res, 403, "denied", why);
   if (!gateOnline(g)) return err(res, 503, "offline", "Das Tor ist gerade nicht erreichbar");
   TgDevice& d = dev_[s];
   uint16_t qid = 0;
-  int r = requestGate(s, g, cancel ? ACT_CANCEL : ACT_PULSE, SRC_APP, d.name, cancel ? 0 : autoCloseFor(s, g), &qid);
+  int r = requestGate(s, g, mark ? ACT_MARK : cancel ? ACT_CANCEL : ACT_PULSE, SRC_APP, d.name, mark ? markTo : cancel ? 0 : autoCloseFor(s, g), &qid);
   if (r == 1) return err(res, 409, "busy", "Bitte einen Moment warten");
   if (r == 4) return err(res, 503, "offline", "Das Tor ist gerade nicht erreichbar");
   if (r != 0 && r != 100) return err(res, 500, "fail", "Fehler beim Auslösen");

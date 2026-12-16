@@ -325,6 +325,17 @@ int TgCore::execGate(int g, uint8_t act, uint8_t src, uint32_t devId, const char
     }
     return 0;
   }
+  if (act == ACT_MARK) {
+    // Geschätzten Zustand von Hand korrigieren (ohne Sensor kann die Schätzung danebenliegen)
+    uint8_t to = ac == GS_OPEN ? GS_OPEN : GS_CLOSED;
+    r.est = to;
+    r.estSince = ms;
+    r.lastDir = to == GS_OPEN ? 1 : 2;
+    if (to == GS_CLOSED) r.acAt = 0;
+    logEvent(LOG_GATE, g, src, devId, who, to == GS_OPEN ? "Zustand korrigiert: offen" : "Zustand korrigiert: zu");
+    sendHelloNow();
+    return 0;
+  }
   if (act != ACT_PULSE && act != ACT_OPEN) return 3;
   if ((int32_t)(r.lockUntil - ms) > 0) return 1;
   const TgGateCfg& c = set_.gates[g];
@@ -892,7 +903,7 @@ void TgCore::handleSealed(const uint8_t*, uint8_t type, const uint8_t*, const ui
       memcpy(who, pt + 11, 24);
       who[24] = 0;
       int res = 3;
-      if (act == ACT_PULSE || act == ACT_CANCEL || act == ACT_OPEN) res = execGate(g, act, src, devId, who, ac);
+      if (act == ACT_PULSE || act == ACT_CANCEL || act == ACT_OPEN || act == ACT_MARK) res = execGate(g, act, src, devId, who, ac);
       else if (act == ACT_REBOOT) { logEvent(LOG_SYSTEM, 0xFF, SRC_SYSTEM, devId, who, "Neustart"); p_->reboot(800); res = 0; }
       else if (act == ACT_OTA) { p_->otaStart(); res = 0; }
       else if (act == ACT_OTACHECK) { p_->otaCheck(); res = 0; }

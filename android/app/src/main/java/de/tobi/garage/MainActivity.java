@@ -13,6 +13,7 @@ import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.NetworkRequest;
+import android.net.MacAddress;
 import android.net.Uri;
 import android.net.wifi.WifiNetworkSpecifier;
 import android.os.Bundle;
@@ -167,7 +168,36 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String version() {
-            return "1.1.0";
+            return "1.2.0";
+        }
+
+        /** WLAN-Kennungen beider ESP32 merken ({"1":"aa:bb:..","2":".."}). */
+        @JavascriptInterface
+        public void setBss(String json) {
+            try {
+                org.json.JSONObject o = new org.json.JSONObject(json);
+                SharedPreferences.Editor e = prefs.edit();
+                if (o.has("1")) e.putString("bss1", o.getString("1"));
+                if (o.has("2")) e.putString("bss2", o.getString("2"));
+                e.apply();
+            } catch (Exception ignored) {
+            }
+        }
+
+        @JavascriptInterface
+        public int pinned() {
+            return prefs.getInt("pin", 0);
+        }
+
+        /** "0" automatisch, "1" ESP Haupttor, "2" ESP 3 Tore */
+        @JavascriptInterface
+        public void connectTo(String n) {
+            int v = "1".equals(n) ? 1 : "2".equals(n) ? 2 : 0;
+            prefs.edit().putInt("pin", v).apply();
+            ui.post(() -> {
+                loaded = false;
+                connect();
+            });
         }
     }
 
@@ -233,9 +263,20 @@ public class MainActivity extends Activity {
             return;
         }
         release();
-        showOverlay("Verbinde mit WLAN „" + ssid() + "“ …", false);
+        showOverlay("Verbinde mit WLAN „" + ssid() + "“" + (prefs.getInt("pin", 0) == 1 ? " (ESP Haupttor)" : prefs.getInt("pin", 0) == 2 ? " (ESP 3 Tore)" : "") + " …", false);
         WifiNetworkSpecifier.Builder sb = new WifiNetworkSpecifier.Builder().setSsid(ssid());
         sb.setWpa2Passphrase(pass);
+        int pin = prefs.getInt("pin", 0);
+        String bss = pin == 1 ? prefs.getString("bss1", "") : pin == 2 ? prefs.getString("bss2", "") : "";
+        String target = pin == 1 ? "ESP Haupttor" : pin == 2 ? "ESP 3 Tore" : null;
+        if (!bss.isEmpty()) {
+            try {
+                sb.setBssid(MacAddress.fromString(bss));
+            } catch (Exception ignored) {
+                target = null;
+            }
+        } else target = null;
+        final String targetName = target;
         NetworkRequest req = new NetworkRequest.Builder()
                 .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
                 .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
@@ -255,6 +296,12 @@ public class MainActivity extends Activity {
 
             @Override
             public void onUnavailable() {
+                if (targetName != null) {
+                    showOverlay(targetName + " nicht gefunden.\nZurück auf „Automatisch“ …", false);
+                    prefs.edit().putInt("pin", 0).apply();
+                    ui.postDelayed(MainActivity.this::connect, 1500);
+                    return;
+                }
                 showOverlay("WLAN „" + ssid() + "“ nicht gefunden.\nBist du in der Nähe der Garage?", true);
             }
 
@@ -268,7 +315,7 @@ public class MainActivity extends Activity {
             }
         };
         try {
-            cm.requestNetwork(req, cb, 30000);
+            cm.requestNetwork(req, cb, targetName != null ? 15000 : 30000);
         } catch (Exception e) {
             cb = null;
             showOverlay("WLAN konnte nicht angefordert werden:\n" + e.getMessage(), true);

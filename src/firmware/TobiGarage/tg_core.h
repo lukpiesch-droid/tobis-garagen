@@ -133,7 +133,7 @@ enum : uint8_t {
   FT_HELLO = 1, FT_CMD = 2, FT_ACK = 3, FT_META = 4, FT_CHUNK = 5, FT_SYNCACK = 6, FT_LOG = 7, FT_STEER = 8,
   FT_OFFER = 0x81, FT_REPLY = 0x82, FT_CONFIRM = 0x83, FT_DONE = 0x84
 };
-enum : uint8_t { ACT_PULSE = 1, ACT_CANCEL = 2, ACT_REBOOT = 3, ACT_OTA = 4, ACT_OTACHECK = 5, ACT_OPEN = 6 };
+enum : uint8_t { ACT_PULSE = 1, ACT_CANCEL = 2, ACT_REBOOT = 3, ACT_OTA = 4, ACT_OTACHECK = 5, ACT_OPEN = 6, ACT_MARK = 7 };  // ACT_MARK: Zustand korrigieren (ac = GS_OPEN/GS_CLOSED)
 enum : uint8_t { HF_STA = 1, HF_SETUP = 2, HF_TIME = 4, HF_PAIRING = 8, HF_ASAP = 16 };
 
 // ---------------------------------------------------------------- Plattform

@@ -263,7 +263,7 @@
     var c = api.creds();
     if (!S.hello || Date.now() - S.helloAt > 30000 || !c) {
       var hh = await api.getHello();
-      if (hh && hh.p) { var first = !S.hello; S.hello = hh; S.helloAt = Date.now(); setConn(true); if (first) render(); }
+      if (hh && hh.p) { var first = !S.hello; S.hello = hh; S.helloAt = Date.now(); setConn(true); if (hh.bss && window.TobiApp && TobiApp.setBss) { try { TobiApp.setBss(JSON.stringify(hh.bss)); } catch (e) {} } if (first) render(); }
       else setConn(false);
     }
     if (c && S.hello) {
@@ -1189,9 +1189,26 @@
       var si = toggle("Kontakt invertiert", "Normal: Kontakt geschlossen (gegen GND) = Tor zu.", g.si, null);
       var en = toggle("Tor aktiv", "Deaktivierte Tore werden nirgends angezeigt.", g.en, null);
       ui.push({ i: g.i, nm: nm, pulse: pulse, run: run, sp: sp, si: si, en: en });
+      // Geschätzten Zustand korrigieren (offen <-> zu)
+      var stBox = h("div", { class: "row", style: "align-items:center;gap:10px;margin:2px 0 14px" });
+      function stNow() { var x = S.st && S.st.g.find(function (y) { return y.i === g.i; }); return x ? x.s : ""; }
+      function stLabel(v) { return { zu: "Geschlossen", offen: "Offen", oeffnet: "Öffnet", schliesst: "Schließt", gestoppt: "Angehalten" }[v] || "Unbekannt"; }
+      function drawSt() {
+        var cur = stNow(), isOpen = cur === "offen" || cur === "oeffnet" || cur === "gestoppt";
+        var to = isOpen ? "closed" : "open";
+        var b = h("button", { class: "btn sm", type: "button", style: "flex:none" }, isOpen ? "→ auf Geschlossen setzen" : "→ auf Offen setzen");
+        b.addEventListener("click", function () {
+          busy(b, async function () {
+            var x = await api.call("/api/gate", { g: g.i, a: "mark", to: to });
+            if (x.ok) { toast("Zustand korrigiert", "good"); fastPoll(); setTimeout(drawSt, 1200); } else toast(x.msg || "Fehler", "bad");
+          });
+        });
+        fill(stBox, h("div", { style: "flex:1;min-width:0" }, h("div", { class: "hint", style: "margin:0" }, "Angezeigter Zustand"), h("b", null, stLabel(cur))), b);
+      }
+      drawSt();
       app.append(h("div", { class: "card" },
         h("h3", null, g.n, h("span", { class: "tag" }, "Nr. " + g.own + " · GPIO " + g.pin)),
-        field("Name", nm), h("div", { class: "row" }, field("Impulsdauer", pulse), field("Laufzeit Tor", run)),
+        field("Name", nm), stBox, h("div", { class: "row" }, field("Impulsdauer", pulse), field("Laufzeit Tor", run)),
         field("Endlagen-Sensor „Tor zu“ (Nr. " + g.own + ")", sp, g.sp >= 0 ? "Aktuell: " + (g.sen === 1 ? "Tor zu" : g.sen === 0 ? "Tor offen" : "–") : null), si, en));
     });
     var save = h("button", { class: "btn pri" }, "Speichern");
@@ -1384,8 +1401,28 @@
   }
 
   // ------------------------------------------------------------ Update
+  // Auswahl, mit welchem ESP32 das Handy verbunden ist (nur in der Android-App umschaltbar)
+  function espPicker() {
+    var my = (S.st && S.st.node) || (S.hello && S.hello.node);
+    var inApp = !!(window.TobiApp && TobiApp.connectTo);
+    var pin = inApp && TobiApp.pinned ? String(TobiApp.pinned()) : "0";
+    var card = h("div", { class: "card" }, h("h3", null, "Verbunden mit"),
+      h("p", null, my === 1 ? "ESP Haupttor (Nr. 1)" : my === 2 ? "ESP 3 Tore (Nr. 2)" : "–"));
+    if (!inApp) {
+      card.append(h("p", { class: "hint" }, "Gezielt wählen geht nur in der Android-App „Garage Tobi“. Im Browser entscheidet das Handy selbst. Ein Update über Internet erreicht beide ESP32 von hier aus."));
+      return card;
+    }
+    var ch = chips([{ t: "Automatisch", v: "0" }, { t: "ESP Haupttor", v: "1" }, { t: "ESP 3 Tore", v: "2" }], pin, false, function (v) {
+      toast(v === "0" ? "Verbinde automatisch …" : "Verbinde mit " + (v === "1" ? "ESP Haupttor" : "ESP 3 Tore") + " …");
+      try { TobiApp.connectTo(v); } catch (e) {}
+    });
+    card.append(ch, h("p", { class: "hint" }, "Für ein Update per Datei verbindest du dich mit dem ESP32, der das Update bekommen soll. Danach am besten wieder „Automatisch“ wählen."));
+    return card;
+  }
+
   async function pageOta(_, tok) {
     app.append(connBar() || "", header("Firmware-Update", null, { back: true, page: true }));
+    app.append(espPicker());
     var box = h("div");
     app.append(box);
     var o = null, watching = false;
