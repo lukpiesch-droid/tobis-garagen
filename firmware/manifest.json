@@ -1,20 +1,20 @@
 {
  "product": "tobi-garage",
- "version": "13.2.1",
+ "version": "13.2.2",
  "date": "2026-12-16",
- "notes": "In der Android-App: App-Version anzeigen und nach App-Updates suchen (Einstellungen → App „Garage Tobi“).",
+ "notes": "Update per Datei: neueste Firmware direkt von GitHub – in der Android-App laden und aufspielen, im Browser als Download-Link. App-Version und App-Update in der Android-App.",
  "nodes": {
   "1": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.2.1.bin",
-   "file": "tobi-garage-nr1-13.2.1.bin",
-   "size": 1226512,
-   "sha256": "9e9f3e12a93839f63ae141717f83025f1cf78d3e6551263b66ab24a159a54d0c"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.2.2.bin",
+   "file": "tobi-garage-nr1-13.2.2.bin",
+   "size": 1226944,
+   "sha256": "5959195cff8834fc98418846194019283674e1270f0fd44beb867f4262de3852"
   },
   "2": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.2.1.bin",
-   "file": "tobi-garage-nr2-13.2.1.bin",
-   "size": 1226528,
-   "sha256": "880049a739c0b130b8befa0e7d207c7d35166acb15d81f0ee272368d216f28a4"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.2.2.bin",
+   "file": "tobi-garage-nr2-13.2.2.bin",
+   "size": 1226976,
+   "sha256": "f5d64c01d750947e7fede61380d65447c4a045aad8173164096eef438805686c"
   }
  }
 }

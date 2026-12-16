@@ -179,6 +179,12 @@ public class MainActivity extends Activity {
             checkAppUpdate();
         }
 
+        /** Neueste Firmware für ESP32 Nr. n von GitHub laden (übers Internet), Ergebnis an tobiFw(). */
+        @JavascriptInterface
+        public void fetchFirmware(String n) {
+            fetchFw("2".equals(n) ? "2" : "1");
+        }
+
         /** Neue APK im Browser laden (läuft übers normale Internet, nicht über „Tobias“). */
         @JavascriptInterface
         public void openUpdate() {
@@ -294,6 +300,83 @@ public class MainActivity extends Activity {
             cm.requestNetwork(req, c, 10000);
         } catch (Exception e) {
             jsResult("{\"ok\":false,\"cur\":\"" + appVersion() + "\"}");
+        }
+    }
+
+    static final String FW_MAN = "https://lukpiesch-droid.github.io/tobis-garagen/firmware/manifest.json";
+
+    private void fwResult(String json) {
+        ui.post(() -> web.evaluateJavascript("window.tobiFw&&window.tobiFw(" + json + ")", null));
+    }
+
+    private static byte[] readAll(java.io.InputStream in) throws java.io.IOException {
+        java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+        byte[] b = new byte[16384];
+        int k;
+        while ((k = in.read(b)) > 0) bo.write(b, 0, k);
+        in.close();
+        return bo.toByteArray();
+    }
+
+    /** Firmware-Datei über ein Netz mit Internet holen und per SHA-256 prüfen. */
+    void fetchFw(String node) {
+        NetworkRequest req = new NetworkRequest.Builder()
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                .build();
+        final boolean[] done = {false};
+        ConnectivityManager.NetworkCallback c = new ConnectivityManager.NetworkCallback() {
+            @Override
+            public void onAvailable(Network n) {
+                if (done[0]) return;
+                done[0] = true;
+                final ConnectivityManager.NetworkCallback self = this;
+                new Thread(() -> {
+                    String res;
+                    try {
+                        java.net.HttpURLConnection h = (java.net.HttpURLConnection) n.openConnection(new java.net.URL(FW_MAN + "?t=" + System.currentTimeMillis()));
+                        h.setConnectTimeout(8000);
+                        h.setReadTimeout(10000);
+                        h.setUseCaches(false);
+                        org.json.JSONObject man = new org.json.JSONObject(new String(readAll(h.getInputStream()), "UTF-8"));
+                        org.json.JSONObject nd = man.getJSONObject("nodes").getJSONObject(node);
+                        java.net.HttpURLConnection f = (java.net.HttpURLConnection) n.openConnection(new java.net.URL(nd.getString("url") + "?t=" + System.currentTimeMillis()));
+                        f.setConnectTimeout(8000);
+                        f.setReadTimeout(30000);
+                        f.setUseCaches(false);
+                        byte[] bin = readAll(f.getInputStream());
+                        java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+                        byte[] d = md.digest(bin);
+                        StringBuilder hx = new StringBuilder();
+                        for (byte x : d) hx.append(String.format("%02x", x));
+                        if (!hx.toString().equalsIgnoreCase(nd.getString("sha256"))) throw new Exception("Prüfsumme falsch");
+                        org.json.JSONObject r = new org.json.JSONObject();
+                        r.put("ok", true);
+                        r.put("v", man.optString("version"));
+                        r.put("name", nd.optString("file"));
+                        r.put("notes", man.optString("notes"));
+                        r.put("b64", android.util.Base64.encodeToString(bin, android.util.Base64.NO_WRAP));
+                        res = r.toString();
+                    } catch (Exception e) {
+                        res = "{\"ok\":false,\"msg\":" + org.json.JSONObject.quote(String.valueOf(e.getMessage())) + "}";
+                    }
+                    try {
+                        cm.unregisterNetworkCallback(self);
+                    } catch (Exception ignored) {
+                    }
+                    fwResult(res);
+                }).start();
+            }
+
+            @Override
+            public void onUnavailable() {
+                fwResult("{\"ok\":false,\"noNet\":true}");
+            }
+        };
+        try {
+            cm.requestNetwork(req, c, 10000);
+        } catch (Exception e) {
+            fwResult("{\"ok\":false}");
         }
     }
 

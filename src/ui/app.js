@@ -1495,7 +1495,34 @@
         var r = await api.upload(buf, function (p) { bar.firstChild.style.width = Math.round(p * 100) + "%"; });
         if (r.ok) toast("Installiert – ESP32 startet neu", "good"); else toast(r.msg || "Update fehlgeschlagen", "bad");
       });
-      return h("div", null, inp, h("button", { class: "btn", onclick: function () { inp.click(); } }, "Datei wählen …"), bar);
+      // Neueste Datei von GitHub: in der App direkt laden & aufspielen, im Browser Link zum Herunterladen
+      var gh = null, url = "https://lukpiesch-droid.github.io/tobis-garagen/firmware/" + (o.man.ok && o.man.v ? "tobi-garage-nr" + o.me.n + "-" + o.man.v + ".bin" : "");
+      if (window.TobiApp && TobiApp.fetchFirmware) {
+        gh = h("button", { class: "btn grn" }, ic("cloud"), "Neueste von GitHub laden und aufspielen");
+        gh.addEventListener("click", function () {
+          gh.disabled = true;
+          var old = gh.textContent;
+          gh.textContent = "Lade von GitHub …";
+          window.tobiFw = async function (r) {
+            gh.disabled = false;
+            gh.textContent = old;
+            if (!r || !r.ok) { toast(r && r.noNet ? "Kein Internet – mobile Daten oder Heim-WLAN einschalten" : "Download fehlgeschlagen" + (r && r.msg ? ": " + r.msg : ""), "bad"); return; }
+            if (!(await confirmSheet("V" + r.v + " installieren?", r.name + " von GitHub (Prüfsumme ok) auf ESP32 Nr. " + o.me.n + " installieren? Er startet danach neu." + (r.notes ? "\n\nNeu: " + r.notes : ""), "Installieren"))) return;
+            var bin = atob(r.b64), buf = new Uint8Array(bin.length);
+            for (var i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+            bar.style.display = "";
+            var x = await api.upload(buf, function (p) { bar.firstChild.style.width = Math.round(p * 100) + "%"; });
+            if (x.ok) toast("Installiert – ESP32 startet neu", "good"); else toast(x.msg || "Update fehlgeschlagen", "bad");
+          };
+          try { TobiApp.fetchFirmware(String(o.me.n)); } catch (e) { gh.disabled = false; gh.textContent = old; }
+        });
+      } else {
+        gh = o.man.ok && o.man.v ? h("a", { class: "btn", href: url, target: "_blank", rel: "noopener" }, ic("cloud"), "Neueste Datei bei GitHub (V" + o.man.v + ")")
+          : h("a", { class: "btn", href: "https://lukpiesch-droid.github.io/tobis-garagen/#files", target: "_blank", rel: "noopener" }, ic("cloud"), "Neueste Datei bei GitHub");
+      }
+      return h("div", null, inp, gh ? h("div", { style: "margin-bottom:10px" }, gh) : null,
+        h("button", { class: "btn", onclick: function () { inp.click(); } }, "Datei wählen …"),
+        !window.TobiApp && gh ? h("p", { class: "hint" }, "Erst mit Internet herunterladen, dann hier „Datei wählen …“ – die Datei liegt im Download-Ordner.") : null, bar);
     }
     function vnum(v) { var p = String(v || "0").split("."); return (+p[0] || 0) * 1e6 + (+p[1] || 0) * 1e3 + (+p[2] || 0); }
     async function start(node) {
