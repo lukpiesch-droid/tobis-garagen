@@ -7,6 +7,8 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <ESPmDNS.h>
+#include "mqtt_client.h"
+#include "tg_mqtt_ca.h"
 #include <esp_wifi.h>
 #include <esp_now.h>
 #include <esp_netif.h>
@@ -70,6 +72,9 @@ static void apConfig() {
   WiFi.softAPConfig(IPAddress(TG_AP_IP), IPAddress(TG_AP_IP), IPAddress(255, 255, 255, 0), IPAddress(TG_AP_LEASE));
 }
 
+// Fernzugriff (MQTT) – Status für die Web-Oberfläche
+static volatile int g_mqState = 0;  // 0 aus, 1 verbindet, 2 verbunden, 3 Fehler
+static char g_mqMsg[64] = "";
 static inline void lock() { xSemaphoreTakeRecursive(g_lock, portMAX_DELAY); }
 static inline void unlock() { xSemaphoreGiveRecursive(g_lock); }
 
@@ -448,6 +453,10 @@ class EspPlatform : public TgPlatform {
 
   // ---------------------------------------------------- Auto-Auf: Beobachtungsliste
   void onSteer(const uint8_t* d, size_t n) override { steerOnSteer(d, n); }
+  int remoteState(char* msg, size_t n) override {
+    if (n) snprintf(msg, n, "%s", g_mqMsg);
+    return g_mqState;
+  }
   void setWatchList(const uint8_t (*m)[6], int n) override {
     if (n > TG_MAX_DEVICES * 2) n = TG_MAX_DEVICES * 2;
     portENTER_CRITICAL(&g_watchMux);
@@ -1184,6 +1193,144 @@ static esp_err_t apiHandler(httpd_req_t* req) {
   return sendJson(req, r.status, r.body);
 }
 
+// ======================================================================= Fernzugriff (MQTT-Tunnel)
+// Nur ESP Haupttor (Nr. 1) im Heim-WLAN. Das Handy schickt dieselben signierten API-Anfragen
+// wie im WLAN – verpackt in MQTT – an tobigarage/<id>/q; die Antwort geht an tobigarage/<id>/a/<handy>.
+static esp_mqtt_client_handle_t g_mq = nullptr;
+static uint32_t g_mqVer = 0;
+static char g_mqSys[17] = "";
+static char g_mqTopicQ[48] = "";
+static uint32_t g_mqRetryAt = 0;
+
+static void mqHandle(const char* data, int len) {
+  cJSON* m = cJSON_ParseWithLength(data, len);
+  if (!m) return;
+  const cJSON* c = cJSON_GetObjectItem(m, "c");
+  const cJSON* i = cJSON_GetObjectItem(m, "i");
+  const cJSON* p = cJSON_GetObjectItem(m, "p");
+  if (!cJSON_IsString(c) || !cJSON_IsString(p) || strlen(c->valuestring) > 24 || strlen(p->valuestring) > 90) { cJSON_Delete(m); return; }
+  for (const char* x = c->valuestring; *x; x++)
+    if (!isalnum((unsigned char)*x) && *x != '-' && *x != '_') { cJSON_Delete(m); return; }
+  const cJSON* me = cJSON_GetObjectItem(m, "m");
+  const cJSON* b = cJSON_GetObjectItem(m, "b");
+  const cJSON* hh = cJSON_GetObjectItem(m, "h");
+  TgReq q;
+  q.remote = true;
+  q.method = cJSON_IsString(me) && !strcmp(me->valuestring, "GET") ? "GET" : "POST";
+  q.path = p->valuestring;
+  q.body = cJSON_IsString(b) ? b->valuestring : "";
+  q.bodyLen = strlen(q.body);
+  if (cJSON_IsObject(hh)) {
+    const cJSON* x;
+    if (cJSON_IsString(x = cJSON_GetObjectItem(hh, "id"))) q.hId = x->valuestring;
+    if (cJSON_IsString(x = cJSON_GetObjectItem(hh, "ctr"))) q.hCtr = x->valuestring;
+    if (cJSON_IsString(x = cJSON_GetObjectItem(hh, "mac"))) q.hMac = x->valuestring;
+    if (cJSON_IsString(x = cJSON_GetObjectItem(hh, "boot"))) q.hBoot = x->valuestring;
+  }
+  TgRes r;
+  if (strncmp(q.path, "/api/", 5)) { r.status = 404; r.body = "{\"ok\":0,\"err\":\"notfound\"}"; }
+  else {
+    lock();
+    core->handle(q, r);
+    unlock();
+  }
+  cJSON* a = cJSON_CreateObject();
+  cJSON_AddNumberToObject(a, "i", cJSON_IsNumber(i) ? i->valuedouble : 0);
+  cJSON_AddNumberToObject(a, "s", r.status);
+  cJSON_AddStringToObject(a, "b", r.body.c_str());
+  char* out = cJSON_PrintUnformatted(a);
+  char topic[80];
+  snprintf(topic, sizeof topic, "tobigarage/%s/a/%s", g_mqSys, c->valuestring);
+  if (out && g_mq) esp_mqtt_client_publish(g_mq, topic, out, 0, 0, 0);
+  cJSON_free(out);
+  cJSON_Delete(a);
+  cJSON_Delete(m);
+}
+
+static void mqEvent(void*, esp_event_base_t, int32_t id, void* data) {
+  esp_mqtt_event_handle_t e = (esp_mqtt_event_handle_t)data;
+  switch ((esp_mqtt_event_id_t)id) {
+    case MQTT_EVENT_CONNECTED:
+      g_mqState = 2;
+      g_mqMsg[0] = 0;
+      esp_mqtt_client_subscribe(e->client, g_mqTopicQ, 0);
+      break;
+    case MQTT_EVENT_DISCONNECTED:
+      if (g_mqState == 2) { g_mqState = 1; snprintf(g_mqMsg, sizeof g_mqMsg, "Verbindung getrennt – verbinde neu"); }
+      break;
+    case MQTT_EVENT_ERROR:
+      g_mqState = 3;
+      if (e->error_handle && e->error_handle->error_type == MQTT_ERROR_TYPE_CONNECTION_REFUSED)
+        snprintf(g_mqMsg, sizeof g_mqMsg, "Broker lehnt ab – Benutzer/Passwort prüfen");
+      else
+        snprintf(g_mqMsg, sizeof g_mqMsg, "Keine Verbindung zum Broker");
+      break;
+    case MQTT_EVENT_DATA:
+      if (e->current_data_offset == 0 && e->data_len == e->total_data_len) mqHandle(e->data, e->data_len);
+      break;
+    default:
+      break;
+  }
+}
+
+static void mqStop() {
+  if (!g_mq) return;
+  esp_mqtt_client_stop(g_mq);
+  esp_mqtt_client_destroy(g_mq);
+  g_mq = nullptr;
+}
+
+static void mqLoop() {
+  if (TG_NODE != 1) return;
+  static uint32_t at = 0;
+  uint32_t now = millis();
+  if (now - at < 1000) return;
+  at = now;
+  TgRemoteCfg rc;
+  lock();
+  rc = core->remoteCfg();
+  unlock();
+  TgWifiStatus ws;
+  plat.wifiStatus(ws);
+  bool want = rc.on && rc.user[0] && rc.pass[0] && rc.sys[0] && ws.staConnected;
+  if (!want) {
+    if (g_mq) mqStop();
+    g_mqState = 0;
+    snprintf(g_mqMsg, sizeof g_mqMsg, "%s", !rc.on ? "" : !ws.staConnected ? "Wartet auf Heim-WLAN (Internet)" : "Zugangsdaten fehlen");
+    return;
+  }
+  if (g_mq && rc.ver == g_mqVer) return;
+  if (g_mq) mqStop();
+  if ((int32_t)(now - g_mqRetryAt) < 0) return;
+  g_mqRetryAt = now + 3000;
+  g_mqVer = rc.ver;
+  snprintf(g_mqSys, sizeof g_mqSys, "%s", rc.sys);
+  snprintf(g_mqTopicQ, sizeof g_mqTopicQ, "tobigarage/%s/q", rc.sys);
+  static char user[33], pass[65], cid[48];
+  snprintf(user, sizeof user, "%s", rc.user);
+  snprintf(pass, sizeof pass, "%s", rc.pass);
+  snprintf(cid, sizeof cid, "tobigarage-%s-esp", rc.sys);
+  esp_mqtt_client_config_t cfg = {};
+  cfg.broker.address.hostname = TG_MQTT_HOST;
+  cfg.broker.address.port = TG_MQTT_PORT;
+  cfg.broker.address.transport = MQTT_TRANSPORT_OVER_SSL;
+  cfg.broker.verification.certificate = TG_MQTT_CA;
+  cfg.credentials.username = user;
+  cfg.credentials.client_id = cid;
+  cfg.credentials.authentication.password = pass;
+  cfg.session.keepalive = 45;
+  cfg.buffer.size = 8192;
+  cfg.buffer.out_size = 8192;
+  cfg.network.reconnect_timeout_ms = 5000;
+  cfg.task.stack_size = 8192;
+  g_mq = esp_mqtt_client_init(&cfg);
+  if (!g_mq) { g_mqState = 3; snprintf(g_mqMsg, sizeof g_mqMsg, "Zu wenig Speicher"); return; }
+  esp_mqtt_client_register_event(g_mq, MQTT_EVENT_ANY, mqEvent, nullptr);
+  g_mqState = 1;
+  snprintf(g_mqMsg, sizeof g_mqMsg, "Verbinde mit Broker …");
+  esp_mqtt_client_start(g_mq);
+}
+
 // Internet-Prüfung der Handys beantworten: Sonst hält Android/iOS das WLAN "Tobias" für
 // "ohne Internet" und schickt bei eingeschalteten mobilen Daten alles übers Mobilnetz –
 // dann ist 192.168.4.1 nicht erreichbar.
@@ -1467,6 +1614,7 @@ void loop() {
   unlock();
   plat.wifiLoop();
   steerLoop();
+  mqLoop();
   plat.hopLoop();
   plat.rateLoop();
   buttonAndLed();

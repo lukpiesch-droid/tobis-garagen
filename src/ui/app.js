@@ -501,7 +501,8 @@
     el.append(h("div", { class: "cnt" }, h("b", { class: online === 2 ? "g" : online === 1 ? "a" : "" }, String(online)), h("span", null, "online")));    var my = (S.st && S.st.node) || (S.hello && S.hello.node);
     if (homeRefs.via) {
       homeRefs.via.replaceChildren();
-      if (my && S.conn) homeRefs.via.append(h("i", { html: IC.wifi }), h("span", null, "Verbunden mit ", h("b", null, my === 1 ? "ESP Haupttor" : "ESP 3 Tore"), my === 1 ? "" : " (Werkzeug · Magazin · Manuela)"));
+      if (window.TG_REMOTE && S.conn) homeRefs.via.append(h("i", { html: IC.cloud }), h("span", null, "Fernzugriff ", h("b", null, "übers Internet")));
+      else if (my && S.conn) homeRefs.via.append(h("i", { html: IC.wifi }), h("span", null, "Verbunden mit ", h("b", null, my === 1 ? "ESP Haupttor" : "ESP 3 Tore"), my === 1 ? "" : " (Werkzeug · Magazin · Manuela)"));
       homeRefs.via.className = "via" + (my === 1 ? " n1" : my === 2 ? " n2" : "");
     }
   }
@@ -748,10 +749,12 @@
       app.append(
         item("wifi", "", "WLAN & Heimnetz", mine.sta ? "Verbunden · " + mine.ip : a.sta ? "Eingerichtet, aber nicht verbunden" : "Noch nicht eingerichtet", function () { go("wifi"); }),
         item("ap", "", "WLAN „Tobias“ (Notweg)", "Passwort ändern · QR-Code zum Teilen", function () { go("ap"); }),
+        item("cloud", "", "Fernzugriff übers Internet", "Broker, Ein/Aus · freigeben pro Gerät unter Benutzerrechte", function () { go("remote"); }),
         item("radio", peer.on ? "g" : "a", "ESP32 Nr. " + peer.n + " · Funk", !a.paired ? "Nicht gekoppelt – jetzt koppeln" : peer.on ? "Verbunden · " + peer.rssi + " dBm" : "Gekoppelt, aber nicht erreichbar", function () { go("link"); }),
         item("clock", st.t ? "" : "a", "Uhrzeit", st.t ? fmtDT(st.t) : "Nicht gestellt – wichtig für Zeitfenster", function () { go("time"); }),
         h("div", { class: "sec" }, "System"),
         item("cloud", a.upd ? "g" : "", "Firmware-Update", "V" + st.v + (a.upd ? " · Update " + a.upd + " verfügbar" : " · über Internet oder Datei"), function () { go("ota"); }),
+        st.me.rem && !window.TG_REMOTE ? item("cloud", "g", "Fernzugriff auf diesem Handy", "Link für unterwegs öffnen oder speichern", sheetRemoteLink) : null,
         appItem(),
         item("share", "g", "App weitergeben", "Download-Link für Android · Anleitung fürs iPhone", sheetShareApp),
         item("list", "", "Protokoll", "Wer hat wann welches Tor bedient", function () { go("log"); }),
@@ -761,6 +764,7 @@
       app.append(
         item("door", "", "Meine Tore", st ? st.g.map(function (g) { return g.n; }).join(" · ") : "", function () { go(""); }),
         item("hand", "", "Bedienung", prefs.hold ? "Zum Auslösen gedrückt halten" : "Antippen löst sofort aus", function () { go("prefs"); }),
+        st && st.me.rem && !window.TG_REMOTE ? item("cloud", "g", "Fernzugriff auf diesem Handy", "Link für unterwegs öffnen oder speichern", sheetRemoteLink) : null,
         appItem(),
         item("share", "g", "App weitergeben", "Download-Link für Android", sheetShareApp),
         item("info", "", "Info", "Version und Verbindung", function () { go("info"); }));
@@ -842,7 +846,7 @@
     if (!d) { app.append(h("div", { class: "card" }, h("p", null, "Gerät nicht gefunden."))); return; }
     app.querySelector(".hdr h1").textContent = d.n;
     app.querySelector(".hdr").append(h("div", { class: "sub" }, (d.r === 2 ? "Admin" : "Gast") + (d.seen >= 0 ? " · aktiv " + fmtAgo(d.seen) : "")));
-    var m = { r: d.r, g: d.g, times: !!(d.fl & 4), blk: !!(d.fl & 1), aoOn: !!(d.fl & 8), aoG: d.ao.g || 1, aoR: d.ao.r, aoA: d.ao.a, ac: d.ac.slice() };
+    var m = { r: d.r, g: d.g, times: !!(d.fl & 4), blk: !!(d.fl & 1), aoOn: !!(d.fl & 8), rem: !!(d.fl & 16), aoG: d.ao.g || 1, aoR: d.ao.r, aoA: d.ao.a, ac: d.ac.slice() };
     var name = h("input", { class: "in", value: d.n, maxlength: "23" });
     var roleSeg = h("div", { class: "seg" });
     ["Gast", "Admin"].forEach(function (t, k) {
@@ -851,7 +855,8 @@
       roleSeg.append(b);
     });
     var top = h("div", { class: "card" }, field("Name", name), h("label", { class: "f" }, h("span", null, "Rolle"), roleSeg),
-      toggle("Gesperrt", "Gesperrte Geräte können nichts mehr auslösen.", m.blk, function (v) { m.blk = v; }, d.me));
+      toggle("Gesperrt", "Gesperrte Geräte können nichts mehr auslösen.", m.blk, function (v) { m.blk = v; }, d.me),
+      toggle("Fernzugriff übers Internet", "Darf die Tore auch von unterwegs bedienen (über ESP Haupttor im Heim-WLAN).", m.rem, function (v) { m.rem = v; }));
     if (d.fl & 2) top.append(h("button", { class: "btn grn mt", onclick: function (e) { saveDev(e.currentTarget, { appr: 1 }, "Freigegeben"); } }, ic("check"), "Gerät freigeben"));
     // Tore
     var gatesBox = h("div", { class: m.r === 2 ? "dis" : "" });
@@ -916,7 +921,7 @@
       var vuv = 0;
       if (vu.value) { var dt = new Date(vu.value + "T23:59:59"); vuv = Math.floor(dt.getTime() / 1000); }
       var body = { n: name.value.trim(), r: m.r, blk: m.blk ? 1 : 0, g: m.g, times: m.times ? 1 : 0, w: w, vu: vuv,
-        ac: acSel.map(function (s) { return +s.value; }), aoOn: m.aoOn ? 1 : 0,
+        ac: acSel.map(function (s) { return +s.value; }), aoOn: m.aoOn ? 1 : 0, rem: m.rem ? 1 : 0,
         aoG: aoG.value.reduce(function (a, j) { return a | (1 << j); }, 0), aoR: +rssi.value, aoA: +away.value };
       if (m.times && !w.some(function (x) { return x[0]; })) { toast("Bitte bei mindestens einem Zeitfenster Tage auswählen", "bad"); return; }
       saveDev(save, body, "Gespeichert");
@@ -1403,6 +1408,71 @@
   }
 
   // ------------------------------------------------------------ Update
+  // ---------------------------------------------------- Fernzugriff übers Internet
+  var REMOTE_URL = "https://lukpiesch-droid.github.io/tobis-garagen/fern/";
+  function b64url(str) {
+    var u = new TextEncoder().encode(str), bin = "";
+    for (var i = 0; i < u.length; i++) bin += String.fromCharCode(u[i]);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  async function sheetRemoteLink() {
+    var r = await api.call("/api/remote-link", {});
+    if (!r.ok) { toast(r.msg || "Fehler", "bad"); return; }
+    var c = api.creds();
+    var link = REMOTE_URL + "#" + b64url(JSON.stringify({ h: r.h, port: r.port, u: r.u, pw: r.pw, s: r.s, n: r.n, cred: c }));
+    var qr = window.TGQR ? h("div", { class: "qr center" }, TGQR.canvas(link, 230)) : null;
+    var savedInApp = false;
+    if (window.TobiApp && TobiApp.saveRemote) { try { TobiApp.saveRemote(link); savedInApp = true; } catch (e) {} }
+    function open(u) { if (window.TobiApp && TobiApp.openUrl) TobiApp.openUrl(u); else window.open(u, "_blank"); }
+    openSheet(h("div", null, h("h2", null, "Fernzugriff auf diesem Handy"),
+      h("p", null, "Dieser Link enthält deine Anmeldung von diesem Handy. Öffne ihn im Browser (Chrome/Safari) und leg ihn auf den Startbildschirm – dann schaltest du die Tore auch von unterwegs."),
+      savedInApp ? h("p", { style: "color:#86efac" }, "In der App gespeichert: Ist „Tobias“ nicht in Reichweite, bietet die App „Über Internet öffnen“ an.") : null,
+      h("p", { class: "hint" }, "Nicht weitergeben: wer den Link hat, ist als „" + (c ? c.name : "") + "“ angemeldet. Für andere Personen: deren Handy freigeben, sie öffnen den Link auf ihrem eigenen Handy."),
+      qr,
+      h("div", { class: "actions" },
+        h("button", { class: "btn pri", onclick: function () { open(link); } }, ic("cloud"), "Im Browser öffnen"),
+        h("button", { class: "btn", onclick: function () { copyText(link); } }, ic("copy"), "Link kopieren"))));
+  }
+  async function pageRemote(_, tok) {
+    app.append(connBar() || "", header("Fernzugriff", "Tore übers Internet bedienen", { back: true, page: true }));
+    var box = h("div");
+    app.append(box);
+    var cfg = null;
+    async function load() { var r = await api.call("/api/adm/remote"); if (alive(tok) && r.ok) { cfg = r; draw(); } return r; }
+    var stTxt = ["Aus", "Verbindet …", "Verbunden", "Fehler"];
+    function draw() {
+      if (cfg.node !== 1) {
+        fill(box, h("div", { class: "card" }, h("h3", null, "Bitte mit ESP Haupttor verbinden"),
+          h("p", null, "Der Fernzugriff läuft über ESP Haupttor (Nr. 1) im Heim-WLAN. Du bist gerade mit ESP 3 Tore verbunden – in der App unter Firmware-Update „ESP Haupttor“ wählen.")));
+        return;
+      }
+      var on = toggle("Fernzugriff einschalten", "ESP Haupttor verbindet sich über dein Heim-WLAN mit dem Broker.", cfg.on, null);
+      var user = h("input", { class: "in", value: cfg.user || "garage", autocapitalize: "off", autocomplete: "off", spellcheck: "false" });
+      var pass = h("input", { class: "in", type: "password", placeholder: cfg.hasPass ? "unverändert" : "Passwort", autocomplete: "off" });
+      var save = h("button", { class: "btn pri" }, "Speichern");
+      save.addEventListener("click", function () {
+        busy(save, async function () {
+          var x = await api.call("/api/adm/remote-set", { on: on.value ? 1 : 0, user: user.value.trim(), pass: pass.value });
+          if (x.ok) { cfg = x; toast("Gespeichert", "good"); draw(); setTimeout(load, 4000); } else toast(x.msg || "Fehler", "bad");
+        });
+      });
+      fill(box,
+        h("div", { class: "card" }, h("h3", null, "Status"),
+          h("div", { class: "kv" }, h("span", null, "Heim-WLAN"), h("b", null, cfg.sta ? "verbunden" : "nicht verbunden")),
+          h("div", { class: "kv" }, h("span", null, "Broker"), h("b", { style: cfg.st === 2 ? "color:#86efac" : cfg.st === 3 ? "color:#fca5a5" : "" }, stTxt[cfg.st] || "–")),
+          cfg.msg ? h("p", { class: "hint" }, cfg.msg) : null,
+          !cfg.sta ? h("p", { class: "hint" }, "Ohne Heim-WLAN kein Internet: zuerst unter „WLAN & Heimnetz“ dein Router-WLAN eintragen.") : null),
+        h("div", { class: "card" }, h("h3", null, "Einstellungen"), on,
+          field("Broker-Benutzer", user), field("Broker-Passwort", pass),
+          h("p", { class: "hint" }, "Broker: " + cfg.host + " (EMQX, verschlüsselt)." + (cfg.sys ? " Anlagen-ID " + cfg.sys + "." : "")), save),
+        h("div", { class: "card" }, h("h3", null, "Wer darf?"),
+          h("p", null, "Freigabe pro Gerät unter „Benutzerrechte & Zeiten“ → Schalter „Fernzugriff übers Internet“. Freigegebene Geräte finden dann in den Einstellungen „Fernzugriff auf diesem Handy“ mit ihrem persönlichen Link."),
+          h("button", { class: "btn", onclick: function () { go("devices/rights"); } }, "Benutzerrechte öffnen")));
+    }
+    await load();
+    var iv = setInterval(function () { if (!alive(tok)) { clearInterval(iv); return; } load(); }, 5000);
+  }
+
   // ---------------------------------------------------- Android-App: Version & Update
   function inApp() { return !!(window.TobiApp && TobiApp.version); }
   function appVer() { try { return TobiApp.version(); } catch (e) { return "?"; } }
@@ -1624,7 +1694,7 @@
   }
 
   var PAGES = { "": pageHome, settings: pageSettings, me: pageMe, prefs: pagePrefs, devices: pageDevices, device: pageDevice,
-    autoclose: pageAutoClose, codes: pageCodes, pins: pagePins, gates: pageGates, wifi: pageWifi, ap: pageAp, link: pageLink,
+    autoclose: pageAutoClose, remote: pageRemote, codes: pageCodes, pins: pagePins, gates: pageGates, wifi: pageWifi, ap: pageAp, link: pageLink,
     time: pageTime, ota: pageOta, log: pageLog, system: pageSystem, info: pageInfo };
 
   // ------------------------------------------------------------ Start

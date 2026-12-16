@@ -96,6 +96,7 @@ void TgCore::loadAll() {
   if (!p_->load("dev", dev_, sizeof dev_)) memset(dev_, 0, sizeof dev_);
   if (!p_->load("code", code_, sizeof code_)) memset(code_, 0, sizeof code_);
   if (!p_->load("tomb", tomb_, sizeof tomb_)) memset(tomb_, 0, sizeof tomb_);
+  if (!p_->load("remote", &remote_, sizeof remote_) || remote_.magic != TG_REMOTE_MAGIC) memset(&remote_, 0, sizeof remote_);
   TgLinkCfg l;
   if (p_->load("link", &l, sizeof l) && l.magic == TG_LINK_MAGIC) link_ = l;
   else memset(&link_, 0, sizeof link_);

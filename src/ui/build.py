@@ -34,6 +34,15 @@ html = rd("index.html").replace("/*CSS*/", css).replace("/*JS*/", js.replace("</
 html = re.sub(r">\s+<", "><", html)
 open(os.path.join(DIST, "index.html"), "w", encoding="utf-8").write(html)
 
+# ---- Fernzugriff-Seite (GitHub Pages): gleiche App, Transport über MQTT (mqtt.js vom CDN)
+rjs = min_js("\n".join(rd(p) for p in ["crypto.js", "client.js"] + (["qr.js"] if os.path.exists(os.path.join(HERE, "qr.js")) else []) + ["remote.js", "app.js"]))
+fern = rd("index.html").replace("/*CSS*/", css)
+fern = fern.replace('<link rel="manifest" href="/app.webmanifest">', "").replace('<link rel="apple-touch-icon" href="/icon-192.png">', '<link rel="apple-touch-icon" href="icon-192.png">').replace('<link rel="icon" href="/favicon.svg" type="image/svg+xml">', '<link rel="icon" href="icon-192.png">')
+fern = fern.replace("<title>Garage</title>", "<title>Garage Tobi · Fernzugriff</title>")
+fern = fern.replace("<script>/*JS*/</script>", '<script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script><script>' + rjs.replace("</script", "<\\/script") + "</script>")
+fern = re.sub(r">\s+<", "><", fern)
+open(os.path.join(DIST, "fern.html"), "w", encoding="utf-8").write(fern)
+
 # ---- Symbole
 import cairocffi as cairo
 def icon(size, path, rounded=False):

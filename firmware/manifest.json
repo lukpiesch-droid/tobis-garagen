@@ -1,20 +1,20 @@
 {
  "product": "tobi-garage",
- "version": "13.2.2",
+ "version": "13.3.0",
  "date": "2026-12-16",
- "notes": "Update per Datei: neueste Firmware direkt von GitHub – in der Android-App laden und aufspielen, im Browser als Download-Link. App-Version und App-Update in der Android-App.",
+ "notes": "Neu: Fernzugriff übers Internet (über ESP Haupttor im Heim-WLAN, EMQX), pro Gerät vom Admin freigebbar. Persönlicher Fernzugriff-Link pro Handy.",
  "nodes": {
   "1": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.2.2.bin",
-   "file": "tobi-garage-nr1-13.2.2.bin",
-   "size": 1226944,
-   "sha256": "5959195cff8834fc98418846194019283674e1270f0fd44beb867f4262de3852"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.3.0.bin",
+   "file": "tobi-garage-nr1-13.3.0.bin",
+   "size": 1258576,
+   "sha256": "7483e7acb236d2c59290fad0f4e77dd45c72c9ecc121579ad8c2f308e5c37318"
   },
   "2": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.2.2.bin",
-   "file": "tobi-garage-nr2-13.2.2.bin",
-   "size": 1226976,
-   "sha256": "f5d64c01d750947e7fede61380d65447c4a045aad8173164096eef438805686c"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.3.0.bin",
+   "file": "tobi-garage-nr2-13.3.0.bin",
+   "size": 1230192,
+   "sha256": "aee90d11d4b60d494bacd42cdeebbde5fb6b9dcf36b571632688d253962c2867"
   }
  }
 }

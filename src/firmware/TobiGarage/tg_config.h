@@ -3,7 +3,7 @@
 #include <stdint.h>
 
 #define TG_PRODUCT "tobi-garage"
-#define TG_VERSION "13.2.2"
+#define TG_VERSION "13.3.0"
 #define TG_FW_MARKER "TGFWID:tobi-garage:"
 
 // Welcher ESP32? 1 = Haupttor, 2 = Nebentore (beim Bauen gesetzt)
@@ -29,6 +29,10 @@
 #define TG_AP_LEASE 192, 168, 4, 10
 #endif
 #define TG_STEER_DB 0
+// Fernzugriff: EMQX Cloud Serverless (Deployment "tunnel-tor"), Geräte TLS 8883, Handy WSS 8084
+#define TG_MQTT_HOST "c4b17aa1.aka.eu-central-1.emqxsl.com"
+#define TG_MQTT_PORT 8883
+#define TG_MQTT_WSS_PORT 8084
 #define TG_AP_DEFAULT_PASS "garage-tobi"
 
 // Internet-Update

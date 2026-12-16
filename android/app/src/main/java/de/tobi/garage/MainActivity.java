@@ -60,6 +60,8 @@ public class MainActivity extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private boolean loaded = false;
     private ValueCallback<Uri[]> fileCb;
+    private Button remoteBtn;
+    private boolean remoteMode = false;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -84,6 +86,7 @@ public class MainActivity extends Activity {
                 Uri u = r.getUrl();
                 String h = u.getHost();
                 if (h != null && (h.startsWith("192.168.") || h.endsWith(".local"))) return false;
+                if (remoteMode && "lukpiesch-droid.github.io".equals(h) && u.getPath() != null && u.getPath().startsWith("/tobis-garagen/fern")) return false;
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, u));
                 } catch (ActivityNotFoundException ignored) {
@@ -144,6 +147,8 @@ public class MainActivity extends Activity {
         overlay.addView(status);
 
         overlay.addView(button("Erneut verbinden", true, v -> connect()));
+        remoteBtn = button("Über Internet öffnen", false, v -> openRemote());
+        overlay.addView(remoteBtn);
         overlay.addView(button("WLAN-Einstellungen", false, v -> askSettings(false)));
         root.addView(overlay, new FrameLayout.LayoutParams(-1, -1));
 
@@ -183,6 +188,23 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void fetchFirmware(String n) {
             fetchFw("2".equals(n) ? "2" : "1");
+        }
+
+        @JavascriptInterface
+        public void openUrl(String u) {
+            ui.post(() -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u)));
+                } catch (ActivityNotFoundException ignored) {
+                }
+            });
+        }
+
+        /** Persönlichen Fernzugriff-Link merken (für unterwegs, wenn „Tobias“ nicht erreichbar ist). */
+        @JavascriptInterface
+        public void saveRemote(String link) {
+            if (link != null && link.startsWith("https://lukpiesch-droid.github.io/")) prefs.edit().putString("remote", link).apply();
+            ui.post(() -> updateButtons());
         }
 
         /** Neue APK im Browser laden (läuft übers normale Internet, nicht über „Tobias“). */
@@ -380,6 +402,22 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void updateButtons() {
+        if (remoteBtn != null && overlay.getVisibility() == View.VISIBLE && remoteBtn.getVisibility() == View.VISIBLE
+                && prefs.getString("remote", "").isEmpty()) remoteBtn.setVisibility(View.GONE);
+    }
+
+    /** Fernzugriff: App vom WLAN „Tobias“ lösen und die Fernzugriff-Seite übers Internet laden. */
+    private void openRemote() {
+        String link = prefs.getString("remote", "");
+        if (link.isEmpty()) return;
+        release();
+        remoteMode = true;
+        loaded = false;
+        hideOverlay();
+        web.loadUrl(link);
+    }
+
     private Button button(String text, boolean primary, View.OnClickListener l) {
         Button bt = new Button(this);
         bt.setText(text);
@@ -415,6 +453,7 @@ public class MainActivity extends Activity {
             for (int i = 2; i < overlay.getChildCount(); i++)
                 overlay.getChildAt(i).setVisibility(buttons ? View.VISIBLE : View.GONE);
             overlay.setVisibility(View.VISIBLE);
+            updateButtons();
         });
     }
 
@@ -442,6 +481,7 @@ public class MainActivity extends Activity {
             return;
         }
         release();
+        remoteMode = false;
         showOverlay("Verbinde mit WLAN „" + ssid() + "“" + (prefs.getInt("pin", 0) == 1 ? " (ESP Haupttor)" : prefs.getInt("pin", 0) == 2 ? " (ESP 3 Tore)" : "") + " …", false);
         WifiNetworkSpecifier.Builder sb = new WifiNetworkSpecifier.Builder().setSsid(ssid());
         sb.setWpa2Passphrase(pass);
@@ -563,7 +603,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (net == null && cb == null && !prefs.getString("pass", "").isEmpty()) connect();
+        if (!remoteMode && net == null && cb == null && !prefs.getString("pass", "").isEmpty()) connect();
     }
 
     @Override

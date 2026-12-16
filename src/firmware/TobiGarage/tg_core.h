@@ -16,7 +16,7 @@ struct TgWin {
   uint16_t to;    // Minuten 1..1440 (to < from = über Mitternacht)
 };
 
-enum : uint8_t { F_BLOCKED = 1, F_PENDING = 2, F_TIMES = 4, F_AUTOOPEN = 8 };
+enum : uint8_t { F_BLOCKED = 1, F_PENDING = 2, F_TIMES = 4, F_AUTOOPEN = 8, F_REMOTE = 16 };  // F_REMOTE: darf übers Internet
 enum : uint8_t { ROLE_GUEST = 1, ROLE_ADMIN = 2 };
 #define AC_DEFAULT 0xFFFF
 
@@ -195,7 +195,22 @@ class TgPlatform {
   virtual int linkChannel() = 0;
   // WLAN-Umschaltung zwischen den beiden "Tobias"-Zugangspunkten (Daten vom Partner)
   virtual void onSteer(const uint8_t*, size_t) {}
+  // Fernzugriff: 0 aus, 1 verbindet, 2 verbunden, 3 Fehler (Text in msg)
+  virtual int remoteState(char* msg, size_t n) { if (n) msg[0] = 0; return 0; }
 };
+
+// ---------------------------------------------------------------- Fernzugriff (MQTT, nur Nr. 1)
+struct TgRemoteCfg {
+  uint32_t magic;
+  uint8_t on;
+  uint8_t _r[3];
+  char user[33];
+  char pass[65];
+  char sys[17];  // zufällige Anlagen-ID (Teil der MQTT-Themen)
+  uint8_t _r2[1];
+  uint32_t ver;  // zählt bei jeder Änderung hoch (Platform verbindet neu)
+};
+#define TG_REMOTE_MAGIC 0x52454D31u
 
 // ---------------------------------------------------------------- HTTP
 struct TgReq {
@@ -209,6 +224,7 @@ struct TgReq {
   const char* hBoot = nullptr;
   uint32_t ip = 0;
   bool viaAp = false;
+  bool remote = false;  // kam über den Internet-Tunnel (MQTT)
   bool hasMac = false;
   uint8_t mac[6] = {0};
 };
@@ -298,6 +314,7 @@ class TgCore {
   const TgSettings& settings() const { return set_; }
   void sendHelloNow();
   void sendSteer(const uint8_t* d, size_t n);
+  const TgRemoteCfg& remoteCfg() const { return remote_; }
   uint8_t node() const { return node_; }
   int ledPattern() const;  // 0 normal, 1 Wartung, 2 Kopplung, 3 Einrichtung
 
@@ -307,6 +324,8 @@ class TgCore {
   TgSettings set_;
   TgDevice dev_[TG_MAX_DEVICES];
   TgCode code_[TG_MAX_CODES];
+  TgRemoteCfg remote_ = {};
+  void apiRemoteLink(int s, const TgReq& q, TgRes& res);
   TgTomb tomb_[TG_MAX_TOMBS];
   TgLinkCfg link_;
   TgDevRt drt_[TG_MAX_DEVICES];

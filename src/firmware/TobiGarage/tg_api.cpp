@@ -276,6 +276,9 @@ void TgCore::handle(const TgReq& q, TgRes& res) {
   bool get = !strcmp(q.method, "GET"), post = !strcmp(q.method, "POST");
   if (get && !strcmp(p, "/api/hello")) return apiHello(res);
   if (!post) return err(res, 405, "method", "Methode nicht erlaubt");
+  // Übers Internet nur angemeldete, freigegebene Geräte – keine Anmeldung, Einrichtung oder Codes
+  if (q.remote && (!strcmp(p, "/api/setup") || !strcmp(p, "/api/login") || !strcmp(p, "/api/code") || !strcmp(p, "/api/reset-admin") || !strcmp(p, "/api/adm/ota-up")))
+    return err(res, 403, "remote", "Übers Internet nicht möglich");
   if (q.bodyLen > 6000) return err(res, 413, "size", "Anfrage zu groß");
   if (!strcmp(p, "/api/setup")) return apiSetup(q, res);
   if (!strcmp(p, "/api/login")) return apiLogin(q, res);
@@ -284,10 +287,12 @@ void TgCore::handle(const TgReq& q, TgRes& res) {
   bool lenient = !strcmp(p, "/api/state") || !strcmp(p, "/api/logout") || !strcmp(p, "/api/me");
   int s = authReq(q, res, lenient);
   if (s < 0) return;
+  if (q.remote && !(dev_[s].flags & F_REMOTE)) return err(res, 403, "remote", "Internet-Zugriff für dieses Gerät ist nicht freigegeben – Admin fragen");
   if (!strcmp(p, "/api/state")) return apiState(s, res);
   if (!strcmp(p, "/api/gate")) return apiGate(s, q, res);
   if (!strcmp(p, "/api/me")) return apiMe(s, q, res);
   if (!strcmp(p, "/api/logout")) return apiLogout(s, res);
+  if (!strcmp(p, "/api/remote-link")) return apiRemoteLink(s, q, res);
   if (!strncmp(p, "/api/adm/", 9)) {
     if (dev_[s].role != ROLE_ADMIN) return err(res, 403, "admin", "Nur für Administratoren");
     return apiAdmin(s, q, res);
@@ -597,6 +602,7 @@ void TgCore::apiState(int s, TgRes& res) {
   cJSON_AddStringToObject(me, "st", st);
   cJSON_AddNumberToObject(me, "vu", d.validUntil);
   cJSON_AddBoolToObject(me, "times", (d.flags & F_TIMES) != 0);
+  cJSON_AddBoolToObject(me, "rem", (d.flags & F_REMOTE) != 0);
   cJSON* ga = cJSON_AddArrayToObject(j, "g");
   for (int g = 0; g < TG_GATES; g++) {
     if (!gateVisible(s, g)) continue;
@@ -725,6 +731,22 @@ void TgCore::apiGate(int s, const TgReq& q, TgRes& res) {
     cJSON_AddStringToObject(j, "st", "ok");
     cJSON_AddStringToObject(j, "s", stName(gateState(g, nullptr, nullptr, nullptr)));
   }
+  res.body = dump(j);
+}
+
+// Zugangsdaten für die Fernzugriff-Seite (nur lokal, nur freigegebene Geräte)
+void TgCore::apiRemoteLink(int s, const TgReq& q, TgRes& res) {
+  if (q.remote) return err(res, 403, "remote", "Nur im WLAN „Tobias“ oder im Heimnetz");
+  if (!(dev_[s].flags & F_REMOTE)) return err(res, 403, "remote", "Internet-Zugriff für dieses Gerät ist nicht freigegeben – Admin fragen");
+  if (node_ != 1 || !remote_.on || !remote_.sys[0]) return err(res, 409, "off", node_ != 1 ? "Bitte mit ESP Haupttor verbinden" : "Fernzugriff ist noch nicht eingerichtet (Admin)");
+  cJSON* j = cJSON_CreateObject();
+  cJSON_AddNumberToObject(j, "ok", 1);
+  cJSON_AddStringToObject(j, "h", TG_MQTT_HOST);
+  cJSON_AddNumberToObject(j, "port", TG_MQTT_WSS_PORT);
+  cJSON_AddStringToObject(j, "u", remote_.user);
+  cJSON_AddStringToObject(j, "pw", remote_.pass);
+  cJSON_AddStringToObject(j, "s", remote_.sys);
+  cJSON_AddStringToObject(j, "n", set_.sysName);
   res.body = dump(j);
 }
 
@@ -864,6 +886,7 @@ void TgCore::apiAdmin(int s, const TgReq& q, TgRes& res) {
         }
       }
       if (jhas(b, "aoOn")) { if (jnum(b, "aoOn", 0)) nd.flags |= F_AUTOOPEN; else nd.flags &= ~F_AUTOOPEN; }
+      if (jhas(b, "rem")) { if (jnum(b, "rem", 0)) nd.flags |= F_REMOTE; else nd.flags &= ~F_REMOTE; }
       if (jhas(b, "aoG")) nd.aoGates = ((int)jnum(b, "aoG", 0)) & TG_ALL_GATES;
       if (jhas(b, "aoR")) { int v = (int)jnum(b, "aoR", -67); nd.aoRssi = v < -95 ? -95 : v > -30 ? -30 : v; }
       if (jhas(b, "aoA")) { int v = (int)jnum(b, "aoA", 10); nd.aoAway = v < 2 ? 2 : v > 120 ? 120 : v; }
@@ -1060,6 +1083,41 @@ void TgCore::apiAdmin(int s, const TgReq& q, TgRes& res) {
         if (code_[i].id == id) { delCode(i); found = true; }
     if (!found) { cJSON_Delete(b); cJSON_Delete(j); return err(res, 404, "code", "Code nicht gefunden"); }
     changed();
+  } else if (!strcmp(a, "remote") || !strcmp(a, "remote-set")) {
+    if (!strcmp(a, "remote-set")) {
+      if (node_ != 1) { cJSON_Delete(b); cJSON_Delete(j); return err(res, 409, "node", "Fernzugriff läuft über ESP Haupttor (Nr. 1) – bitte damit verbinden"); }
+      TgRemoteCfg r = remote_;
+      r.magic = TG_REMOTE_MAGIC;
+      if (jhas(b, "on")) r.on = jnum(b, "on", 0) ? 1 : 0;
+      const char* u = jstr(b, "user");
+      const char* pw = jstr(b, "pass");
+      if (u) scpy(r.user, u, sizeof r.user);
+      if (pw && pw[0]) scpy(r.pass, pw, sizeof r.pass);
+      if (!r.sys[0] || jnum(b, "newsys", 0)) {
+        char h1[9], h2[9];
+        hex32(tgc::random32(), h1);
+        hex32(tgc::random32(), h2);
+        snprintf(r.sys, sizeof r.sys, "%s%s", h1, h2);
+      }
+      if (r.on && (!r.user[0] || !r.pass[0])) { cJSON_Delete(b); cJSON_Delete(j); return err(res, 400, "input", "Bitte Benutzer und Passwort für den Broker eintragen"); }
+      r.ver++;
+      remote_ = r;
+      p_->save("remote", &remote_, sizeof remote_);
+      logEvent(LOG_SETTINGS, 0xFF, SRC_APP, me.id, me.name, r.on ? "Fernzugriff ein" : "Fernzugriff aus");
+    }
+    char msg[64];
+    int st = p_->remoteState(msg, sizeof msg);
+    cJSON_AddNumberToObject(j, "node", node_);
+    cJSON_AddBoolToObject(j, "on", remote_.on != 0);
+    cJSON_AddStringToObject(j, "user", remote_.user);
+    cJSON_AddBoolToObject(j, "hasPass", remote_.pass[0] != 0);
+    cJSON_AddStringToObject(j, "sys", remote_.sys);
+    cJSON_AddStringToObject(j, "host", TG_MQTT_HOST);
+    cJSON_AddNumberToObject(j, "st", st);
+    cJSON_AddStringToObject(j, "msg", msg);
+    TgWifiStatus ws;
+    p_->wifiStatus(ws);
+    cJSON_AddBoolToObject(j, "sta", ws.staConnected);
   } else if (!strcmp(a, "wifi")) {
     TgWifiStatus ws;
     p_->wifiStatus(ws);
