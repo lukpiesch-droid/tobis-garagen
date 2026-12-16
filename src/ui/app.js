@@ -1435,36 +1435,45 @@
   }
   async function pageRemote(_, tok) {
     app.append(connBar() || "", header("Fernzugriff", "Tore übers Internet bedienen", { back: true, page: true }));
-    var box = h("div");
-    app.append(box);
-    var cfg = null;
-    async function load() { var r = await api.call("/api/adm/remote"); if (alive(tok) && r.ok) { cfg = r; draw(); } return r; }
+    var stBox = h("div"), formBox = h("div");
+    app.append(stBox, formBox);
+    var cfg = null, formNode = 0;
     var stTxt = ["Aus", "Verbindet …", "Verbunden", "Fehler"];
-    function draw() {
+    async function load() { var r = await api.call("/api/adm/remote"); if (alive(tok) && r.ok) { cfg = r; drawStatus(); if (formNode !== cfg.node) drawForm(); } return r; }
+    function drawStatus() {
       if (cfg.node !== 1) {
-        fill(box, h("div", { class: "card" }, h("h3", null, "Bitte mit ESP Haupttor verbinden"),
-          h("p", null, "Der Fernzugriff läuft über ESP Haupttor (Nr. 1) im Heim-WLAN. Du bist gerade mit ESP 3 Tore verbunden – in der App unter Firmware-Update „ESP Haupttor“ wählen.")));
+        var inApp = !!(window.TobiApp && TobiApp.connectTo);
+        fill(stBox, h("div", { class: "card" }, h("h3", null, "Mit ESP Haupttor verbinden"),
+          h("p", null, "Der Fernzugriff wird auf ESP Haupttor (Nr. 1) eingerichtet. Du bist gerade mit ESP 3 Tore verbunden."),
+          inApp ? h("button", { class: "btn pri", onclick: function () { toast("Verbinde mit ESP Haupttor …"); try { TobiApp.connectTo("1"); } catch (e) {} } }, ic("wifi"), "Mit ESP Haupttor verbinden")
+            : h("p", { class: "hint" }, "Im Browser geht der gezielte Wechsel nicht – näher zu ESP Haupttor gehen oder die Android-App benutzen.")));
         return;
       }
+      fill(stBox, h("div", { class: "card" }, h("h3", null, "Status"),
+        h("div", { class: "kv" }, h("span", null, "Verbunden mit"), h("b", null, "ESP Haupttor")),
+        h("div", { class: "kv" }, h("span", null, "Heim-WLAN"), h("b", null, cfg.sta ? "verbunden" : "nicht verbunden")),
+        h("div", { class: "kv" }, h("span", null, "Broker"), h("b", { style: cfg.st === 2 ? "color:#86efac" : cfg.st === 3 ? "color:#fca5a5" : "" }, cfg.on ? stTxt[cfg.st] || "–" : "Aus")),
+        cfg.msg ? h("p", { class: "hint" }, cfg.msg) : null,
+        !cfg.sta ? h("p", { class: "hint" }, "Ohne Heim-WLAN kein Internet: zuerst unter „WLAN & Heimnetz“ dein Router-WLAN eintragen.") : null));
+    }
+    function drawForm() {
+      formNode = cfg.node;
+      if (cfg.node !== 1) { formBox.replaceChildren(); return; }
       var on = toggle("Fernzugriff einschalten", "ESP Haupttor verbindet sich über dein Heim-WLAN mit dem Broker.", cfg.on, null);
       var user = h("input", { class: "in", value: cfg.user || "garage", autocapitalize: "off", autocomplete: "off", spellcheck: "false" });
-      var pass = h("input", { class: "in", type: "password", placeholder: cfg.hasPass ? "unverändert" : "Passwort", autocomplete: "off" });
+      var pass = h("input", { class: "in", type: "password", placeholder: cfg.hasPass ? "gespeichert – leer lassen = unverändert" : "Passwort", autocomplete: "new-password" });
       var save = h("button", { class: "btn pri" }, "Speichern");
       save.addEventListener("click", function () {
         busy(save, async function () {
           var x = await api.call("/api/adm/remote-set", { on: on.value ? 1 : 0, user: user.value.trim(), pass: pass.value });
-          if (x.ok) { cfg = x; toast("Gespeichert", "good"); draw(); setTimeout(load, 4000); } else toast(x.msg || "Fehler", "bad");
+          if (x.ok) { cfg = x; pass.value = ""; pass.placeholder = cfg.hasPass ? "gespeichert – leer lassen = unverändert" : "Passwort"; on.set(cfg.on); toast(cfg.on ? "Gespeichert – Fernzugriff ist eingeschaltet" : "Gespeichert – Fernzugriff ist aus", "good"); drawStatus(); }
+          else toast(x.msg || "Fehler", "bad");
         });
       });
-      fill(box,
-        h("div", { class: "card" }, h("h3", null, "Status"),
-          h("div", { class: "kv" }, h("span", null, "Heim-WLAN"), h("b", null, cfg.sta ? "verbunden" : "nicht verbunden")),
-          h("div", { class: "kv" }, h("span", null, "Broker"), h("b", { style: cfg.st === 2 ? "color:#86efac" : cfg.st === 3 ? "color:#fca5a5" : "" }, stTxt[cfg.st] || "–")),
-          cfg.msg ? h("p", { class: "hint" }, cfg.msg) : null,
-          !cfg.sta ? h("p", { class: "hint" }, "Ohne Heim-WLAN kein Internet: zuerst unter „WLAN & Heimnetz“ dein Router-WLAN eintragen.") : null),
+      fill(formBox,
         h("div", { class: "card" }, h("h3", null, "Einstellungen"), on,
           field("Broker-Benutzer", user), field("Broker-Passwort", pass),
-          h("p", { class: "hint" }, "Broker: " + cfg.host + " (EMQX, verschlüsselt)." + (cfg.sys ? " Anlagen-ID " + cfg.sys + "." : "")), save),
+          h("p", { class: "hint" }, "Erst Schalter einschalten, Passwort eintragen, dann „Speichern“. Broker: " + cfg.host + " (EMQX, verschlüsselt)." + (cfg.sys ? " Anlagen-ID " + cfg.sys + "." : "")), save),
         h("div", { class: "card" }, h("h3", null, "Wer darf?"),
           h("p", null, "Freigabe pro Gerät unter „Benutzerrechte & Zeiten“ → Schalter „Fernzugriff übers Internet“. Freigegebene Geräte finden dann in den Einstellungen „Fernzugriff auf diesem Handy“ mit ihrem persönlichen Link."),
           h("button", { class: "btn", onclick: function () { go("devices/rights"); } }, "Benutzerrechte öffnen")));
@@ -1472,6 +1481,7 @@
     await load();
     var iv = setInterval(function () { if (!alive(tok)) { clearInterval(iv); return; } load(); }, 5000);
   }
+
 
   // ---------------------------------------------------- Android-App: Version & Update
   function inApp() { return !!(window.TobiApp && TobiApp.version); }

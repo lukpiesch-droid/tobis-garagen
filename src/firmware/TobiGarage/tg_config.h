@@ -3,7 +3,7 @@
 #include <stdint.h>
 
 #define TG_PRODUCT "tobi-garage"
-#define TG_VERSION "13.3.0"
+#define TG_VERSION "13.3.1"
 #define TG_FW_MARKER "TGFWID:tobi-garage:"
 
 // Welcher ESP32? 1 = Haupttor, 2 = Nebentore (beim Bauen gesetzt)
