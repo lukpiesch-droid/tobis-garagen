@@ -1,20 +1,20 @@
 {
  "product": "tobi-garage",
- "version": "13.1.1",
+ "version": "13.1.2",
  "date": "2026-12-16",
- "notes": "Beide ESP32 wieder als „Tobias“ unter 192.168.4.1 (getrennte Adressbereiche). Neu: „App weitergeben“ mit Download-Link und QR-Code.",
+ "notes": "Startseite zeigt, mit welchem ESP32 das Handy verbunden ist (ESP Haupttor oder ESP 3 Tore).",
  "nodes": {
   "1": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.1.1.bin",
-   "file": "tobi-garage-nr1-13.1.1.bin",
-   "size": 1224576,
-   "sha256": "0220d4a1e628dbb3940746fcc1211a9db26c13edf10e2c420baa3891e0e23b09"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.1.2.bin",
+   "file": "tobi-garage-nr1-13.1.2.bin",
+   "size": 1224832,
+   "sha256": "8e7a8cc2e5d24206b1212e75b402623be6c8fcaa59c9615955e9e74b6ba9f04f"
   },
   "2": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.1.1.bin",
-   "file": "tobi-garage-nr2-13.1.1.bin",
-   "size": 1224592,
-   "sha256": "ddcad194d756b23382b7896cb8bae61d966d35519e9b80d388ae949a6bf910d7"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.1.2.bin",
+   "file": "tobi-garage-nr2-13.1.2.bin",
+   "size": 1224848,
+   "sha256": "1bea60fb08790ec4f655d9dbc934897168080bea056ddd5c0e4c40aa7106becb"
   }
  }
 }

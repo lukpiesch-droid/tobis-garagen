@@ -316,6 +316,8 @@
     var hd = h("div", { class: "hdr" }, title, sub,
       h("button", { class: "rbtn r", "aria-label": "Einstellungen", onclick: function () { go("settings"); }, html: IC.gear }));
     homeRefs.title = title; homeRefs.sub = sub;
+    var via = h("div", { class: "via" });
+    homeRefs.via = via;
     var banners = h("div");
     homeRefs.banners = banners;
     var grid = h("div", { class: "gates" });
@@ -326,7 +328,7 @@
     homeRefs.actions = actions;
     var hints = h("div", { class: "hints" });
     homeRefs.hints = hints;
-    app.append(connBar() || "", hd, banners, grid, status, actions, hints);
+    app.append(connBar() || "", hd, via, banners, grid, status, actions, hints);
     homeRefs.layoutKey = "";
     updateHome();
     if (!c) actions.append(
@@ -492,10 +494,16 @@
       if (n.on && S.conn) online++;
       var line = !S.conn || !n.on ? "–" : !st ? "online" : n.sta && n.rssi ? n.rssi + " dBm" : n.me ? "verbunden" : (n.rssi ? n.rssi + " dBm" : "online");
       if (st && !n.me && !n.paired) line = "nicht gekoppelt";
-      el.append(h("div", { class: "nd" }, h("b", null, h("i", { class: n.on && S.conn ? "on" : "" }), "ESP32 " + "AB"[n.n - 1]), h("span", null, line)));
+      if (n.me && S.conn) line = "hier";
+      el.append(h("div", { class: "nd" + (n.me && S.conn ? " me" : "") }, h("b", null, h("i", { class: n.on && S.conn ? "on" : "" }), n.n === 1 ? "Haupttor" : "3 Tore"), h("span", null, line)));
       el.append(h("div", { class: "sep" }));
     });
-    el.append(h("div", { class: "cnt" }, h("b", { class: online === 2 ? "g" : online === 1 ? "a" : "" }, String(online)), h("span", null, "online")));
+    el.append(h("div", { class: "cnt" }, h("b", { class: online === 2 ? "g" : online === 1 ? "a" : "" }, String(online)), h("span", null, "online")));    var my = (S.st && S.st.node) || (S.hello && S.hello.node);
+    if (homeRefs.via) {
+      homeRefs.via.replaceChildren();
+      if (my && S.conn) homeRefs.via.append(h("i", { html: IC.wifi }), h("span", null, "Verbunden mit ", h("b", null, my === 1 ? "ESP Haupttor" : "ESP 3 Tore"), my === 1 ? "" : " (Werkzeug · Magazin · Manuela)"));
+      homeRefs.via.className = "via" + (my === 1 ? " n1" : my === 2 ? " n2" : "");
+    }
   }
 
   function banner(kind, icon, title, sub, onclick) {

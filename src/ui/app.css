@@ -56,6 +56,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .status .nd b i.on{background:var(--green);box-shadow:0 0 10px var(--green)}
 .status .nd span{display:block;margin-top:12px;color:var(--muted);font-weight:700;font-size:15px;min-height:18px}
 .status .cnt{text-align:center}
+.status .nd.me span{color:var(--green)}
+.via{display:flex;align-items:center;justify-content:center;gap:8px;margin:-4px auto 14px;padding:9px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--muted);font-size:15px;font-weight:700;width:fit-content;max-width:100%;text-align:center}
+.via:empty{display:none}.via b{color:#e6eeff}.via i{width:18px;height:18px;display:inline-flex;flex:none}.via i svg{width:18px;height:18px}
+.via.n1{border-color:#2f6bff66}.via.n2{border-color:#22c55e66}
 .status .cnt b{display:block;font-size:34px;font-weight:800;color:var(--red);line-height:1}
 .status .cnt b.g{color:var(--green)}.status .cnt b.a{color:var(--amber)}
 .status .cnt span{display:block;margin-top:10px;color:var(--muted);font-weight:600;font-size:16px;letter-spacing:.6px}
