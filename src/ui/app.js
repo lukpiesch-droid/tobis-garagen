@@ -268,7 +268,7 @@
     }
     if (c && S.hello) {
       var r = await api.call("/api/state");
-      if (r.ok) { S.st = r; setConn(true); onState(); }
+      if (r.ok) { S.st = r; setConn(true); onState(); autoSaveRemote(); }
       else if (r.err === "net" || r.status === 0) setConn(false);
       else if (r.err === "unknown" || r.err === "nocred") { S.st = null; toast("Dieses Gerät ist nicht mehr angemeldet. Bitte neu anmelden.", "bad"); render(); }
     }
@@ -1414,6 +1414,17 @@
     var u = new TextEncoder().encode(str), bin = "";
     for (var i = 0; i < u.length; i++) bin += String.fromCharCode(u[i]);
     return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  // In der Android-App: Fernzugriff-Link still speichern, sobald dieses Handy freigegeben ist –
+  // dann wechselt die App unterwegs von selbst übers Internet.
+  async function autoSaveRemote() {
+    if (S.remSaved || window.TG_REMOTE || !(window.TobiApp && TobiApp.saveRemote) || !S.st || !S.st.me || !S.st.me.rem) return;
+    if (S.st.node !== 1) return;
+    S.remSaved = true;
+    var r = await api.call("/api/remote-link", {});
+    if (!r.ok) { S.remSaved = false; return; }
+    var c = api.creds();
+    try { TobiApp.saveRemote(REMOTE_URL + "#" + b64url(JSON.stringify({ h: r.h, port: r.port, u: r.u, pw: r.pw, s: r.s, n: r.n, cred: c }))); } catch (e) {}
   }
   async function sheetRemoteLink() {
     var r = await api.call("/api/remote-link", {});

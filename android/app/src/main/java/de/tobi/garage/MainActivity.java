@@ -416,6 +416,17 @@ public class MainActivity extends Activity {
         loaded = false;
         hideOverlay();
         web.loadUrl(link);
+        scheduleLocalCheck();
+    }
+
+    private final Runnable localCheck = () -> {
+        if (remoteMode && cb == null && hasWindowFocus()) connect(true);
+        scheduleLocalCheck();
+    };
+
+    private void scheduleLocalCheck() {
+        ui.removeCallbacks(localCheck);
+        if (remoteMode) ui.postDelayed(localCheck, 60000);
     }
 
     private Button button(String text, boolean primary, View.OnClickListener l) {
@@ -475,14 +486,37 @@ public class MainActivity extends Activity {
 
     /** WLAN "Tobias" nur für diese App anfordern; 5G bleibt fürs restliche Handy aktiv. */
     private void connect() {
+        connect(false);
+    }
+
+    private boolean hasRemote() {
+        return !prefs.getString("remote", "").isEmpty();
+    }
+
+    /**
+     * Mit „Tobias“ verbinden. Ist der Fernzugriff gespeichert und „Tobias“ nicht in Reichweite,
+     * geht die App von selbst übers Internet. silent: im Fernzugriff im Hintergrund prüfen,
+     * ob „Tobias“ wieder da ist – nur bei Erfolg wird umgeschaltet.
+     */
+    private void connect(boolean silent) {
         String pass = prefs.getString("pass", "");
         if (pass.isEmpty()) {
             askSettings(true);
             return;
         }
-        release();
-        remoteMode = false;
-        showOverlay("Verbinde mit WLAN „" + ssid() + "“" + (prefs.getInt("pin", 0) == 1 ? " (ESP Haupttor)" : prefs.getInt("pin", 0) == 2 ? " (ESP 3 Tore)" : "") + " …", false);
+        if (silent) {
+            if (cb != null) {
+                try {
+                    cm.unregisterNetworkCallback(cb);
+                } catch (Exception ignored) {
+                }
+                cb = null;
+            }
+        } else {
+            release();
+            remoteMode = false;
+        }
+        if (!silent) showOverlay("Verbinde mit WLAN „" + ssid() + "“" + (prefs.getInt("pin", 0) == 1 ? " (ESP Haupttor)" : prefs.getInt("pin", 0) == 2 ? " (ESP 3 Tore)" : "") + " …", false);
         WifiNetworkSpecifier.Builder sb = new WifiNetworkSpecifier.Builder().setSsid(ssid());
         sb.setWpa2Passphrase(pass);
         int pin = prefs.getInt("pin", 0);
@@ -506,19 +540,31 @@ public class MainActivity extends Activity {
             public void onAvailable(Network n) {
                 net = n;
                 cm.bindProcessToNetwork(n);
+                final boolean wasRemote = remoteMode;
                 ui.post(() -> {
+                    remoteMode = false;
                     hideOverlay();
-                    if (!loaded) web.loadUrl(url());
-                    else web.reload();
+                    if (!loaded || wasRemote) {
+                        loaded = false;
+                        web.loadUrl(url());
+                    } else web.reload();
                 });
             }
 
             @Override
             public void onUnavailable() {
+                if (silent) { cb = null; return; }  // im Fernzugriff bleiben
                 if (targetName != null) {
                     showOverlay(targetName + " nicht gefunden.\nZurück auf „Automatisch“ …", false);
                     prefs.edit().putInt("pin", 0).apply();
                     ui.postDelayed(MainActivity.this::connect, 1500);
+                    return;
+                }
+                cb = null;
+                if (silent) return;  // weiter im Fernzugriff
+                if (hasRemote()) {
+                    showOverlay("„" + ssid() + "“ nicht in Reichweite –\nverbinde über Internet …", false);
+                    ui.postDelayed(MainActivity.this::openRemote, 600);
                     return;
                 }
                 showOverlay("WLAN „" + ssid() + "“ nicht gefunden.\nBist du in der Nähe der Garage?", true);
@@ -529,12 +575,15 @@ public class MainActivity extends Activity {
                 if (net != null && net.equals(n)) {
                     cm.bindProcessToNetwork(null);
                     net = null;
-                    showOverlay("Verbindung zu „" + ssid() + "“ verloren.", true);
+                    if (hasRemote()) {
+                        showOverlay("„" + ssid() + "“ verloren –\nverbinde über Internet …", false);
+                        ui.postDelayed(MainActivity.this::openRemote, 600);
+                    } else showOverlay("Verbindung zu „" + ssid() + "“ verloren.", true);
                 }
             }
         };
         try {
-            cm.requestNetwork(req, cb, targetName != null ? 15000 : 30000);
+            cm.requestNetwork(req, cb, targetName != null ? 15000 : silent ? 6000 : hasRemote() ? 9000 : 30000);
         } catch (Exception e) {
             cb = null;
             showOverlay("WLAN konnte nicht angefordert werden:\n" + e.getMessage(), true);
@@ -603,7 +652,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (!remoteMode && net == null && cb == null && !prefs.getString("pass", "").isEmpty()) connect();
+        if (prefs.getString("pass", "").isEmpty()) return;
+        if (!remoteMode && net == null && cb == null) connect();
+        else if (remoteMode && cb == null) connect(true);  // zurück zu „Tobias“, wenn wieder in Reichweite
     }
 
     @Override
