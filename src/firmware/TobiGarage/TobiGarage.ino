@@ -77,7 +77,9 @@ static volatile int g_mqState = 0;  // 0 aus, 1 verbindet, 2 verbunden, 3 Fehler
 static char g_mqMsg[64] = "";
 static esp_mqtt_client_handle_t g_mq = nullptr;
 static void mqStop();
-static volatile bool g_mqPause = false;  // während Update-Download: MQTT-TLS pausieren (Speicher)
+static volatile bool g_mqPause = false;
+static volatile int g_mqFail = 0;          // Verbindungsfehler in Folge
+static volatile bool g_needRestart = false; // Speicher zu knapp: sauber neu starten  // während Update-Download: MQTT-TLS pausieren (Speicher)
 static char g_httpErr[96] = "";
 static inline void lock() { xSemaphoreTakeRecursive(g_lock, portMAX_DELAY); }
 static inline void unlock() { xSemaphoreGiveRecursive(g_lock); }
@@ -738,6 +740,9 @@ class EspPlatform : public TgPlatform {
                  tgParseVersion(p->ota.manVer) > tgParseVersion(TG_VERSION) ? "Update verfügbar" : "Aktuell");
       }
     }
+    // Nach der Verbindung zu GitHub ist der Speicher oft zerstückelt – reicht der größte Block
+    // nicht mehr für die Broker-Verbindung, startet der ESP32 kurz neu (dauert ~5 s).
+    if (hadMq && heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) < 45000) g_needRestart = true;
     g_mqPause = false;
     p->otaBusy = false;
     vTaskDelete(nullptr);
@@ -1276,6 +1281,7 @@ static void mqEvent(void*, esp_event_base_t, int32_t id, void* data) {
   esp_mqtt_event_handle_t e = (esp_mqtt_event_handle_t)data;
   switch ((esp_mqtt_event_id_t)id) {
     case MQTT_EVENT_CONNECTED:
+      g_mqFail = 0;
       g_mqState = 2;
       g_mqMsg[0] = 0;
       esp_mqtt_client_subscribe(e->client, g_mqTopicQ, 0);
@@ -1284,6 +1290,7 @@ static void mqEvent(void*, esp_event_base_t, int32_t id, void* data) {
       if (g_mqState == 2) { g_mqState = 1; snprintf(g_mqMsg, sizeof g_mqMsg, "Verbindung getrennt – verbinde neu"); }
       break;
     case MQTT_EVENT_ERROR:
+      g_mqFail++;
       g_mqState = 3;
       if (e->error_handle && e->error_handle->error_type == MQTT_ERROR_TYPE_CONNECTION_REFUSED)
         snprintf(g_mqMsg, sizeof g_mqMsg, "Broker lehnt ab – Benutzer/Passwort prüfen");
@@ -1306,6 +1313,16 @@ static void mqStop() {
 }
 
 static void mqLoop() {
+  static uint32_t hb = 0, restartAt = 0;
+  if (millis() - hb > 60000) {
+    hb = millis();
+    Serial.printf("Heap frei %u, groesster Block %u, MQTT %d (Fehler %d)\n", (unsigned)esp_get_free_heap_size(),
+                  (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT), g_mqState, g_mqFail);
+  }
+  // Broker 5x hintereinander nicht erreichbar, obwohl Heimnetz da ist -> meist Speicher -> Neustart
+  if (g_mqFail >= 5 && millis() > 180000 && !restartAt) { Serial.println("MQTT: zu viele Fehler, Neustart"); g_needRestart = true; }
+  if (g_needRestart && !restartAt) restartAt = millis() + 2000;
+  if (restartAt && (int32_t)(millis() - restartAt) >= 0) esp_restart();
   if (TG_NODE != 1 || g_mqPause) return;
   static uint32_t at = 0;
   uint32_t now = millis();
@@ -1344,8 +1361,8 @@ static void mqLoop() {
   cfg.credentials.client_id = cid;
   cfg.credentials.authentication.password = pass;
   cfg.session.keepalive = 45;
-  cfg.buffer.size = 8192;
-  cfg.buffer.out_size = 16384;
+  cfg.buffer.size = 4096;      // Anfragen sind klein
+  cfg.buffer.out_size = 4096;  // größere Antworten sendet esp-mqtt in Stücken
   cfg.network.reconnect_timeout_ms = 5000;
   cfg.task.stack_size = 8192;
   g_mq = esp_mqtt_client_init(&cfg);
