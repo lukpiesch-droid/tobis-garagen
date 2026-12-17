@@ -1,20 +1,20 @@
 {
  "product": "tobi-garage",
- "version": "13.3.3",
+ "version": "13.3.4",
  "date": "2026-12-17",
- "notes": "Protokoll über Fernzugriff: lädt in kleineren Stücken, größerer Sendepuffer, genaue Fehlermeldung statt nur „Fehler“.",
+ "notes": "Update über Internet: Broker-Verbindung wird während des Downloads kurz pausiert (Speicher), genaue Fehlermeldung bei „GitHub nicht erreichbar“. Protokoll über Fernzugriff in kleineren Stücken.",
  "nodes": {
   "1": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.3.3.bin",
-   "file": "tobi-garage-nr1-13.3.3.bin",
-   "size": 1259184,
-   "sha256": "bcf3d3b8d5d1e230da69bc914694fa503dde688e0c4bd859c887fd67b7abbf42"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.3.4.bin",
+   "file": "tobi-garage-nr1-13.3.4.bin",
+   "size": 1259408,
+   "sha256": "116f1ea9fffc50ca9b05c63d84d8ff062716c9ae47febc55d4a7745bb8cc64f3"
   },
   "2": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.3.3.bin",
-   "file": "tobi-garage-nr2-13.3.3.bin",
-   "size": 1230528,
-   "sha256": "fcead83ee5fc19dc919bee9b19ebd3d823c0b8c833b0d11e1a4d5f4145ddb8ba"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.3.4.bin",
+   "file": "tobi-garage-nr2-13.3.4.bin",
+   "size": 1233200,
+   "sha256": "a38abd723344a3913ba9c96fdc2caa68ce52569aa0080a5f74a9527da0fd4a1e"
   }
  }
 }

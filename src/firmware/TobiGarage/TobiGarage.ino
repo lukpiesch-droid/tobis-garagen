@@ -75,6 +75,10 @@ static void apConfig() {
 // Fernzugriff (MQTT) – Status für die Web-Oberfläche
 static volatile int g_mqState = 0;  // 0 aus, 1 verbindet, 2 verbunden, 3 Fehler
 static char g_mqMsg[64] = "";
+static esp_mqtt_client_handle_t g_mq = nullptr;
+static void mqStop();
+static volatile bool g_mqPause = false;  // während Update-Download: MQTT-TLS pausieren (Speicher)
+static char g_httpErr[96] = "";
 static inline void lock() { xSemaphoreTakeRecursive(g_lock, portMAX_DELAY); }
 static inline void unlock() { xSemaphoreGiveRecursive(g_lock); }
 
@@ -721,6 +725,10 @@ class EspPlatform : public TgPlatform {
   }
   static void otaTask(void* arg) {
     EspPlatform* p = (EspPlatform*)arg;
+    // Zwei TLS-Verbindungen gleichzeitig (Broker + GitHub) brauchen viel Speicher: Broker kurz trennen
+    bool hadMq = g_mq != nullptr;
+    g_mqPause = true;
+    if (hadMq) { mqStop(); vTaskDelay(pdMS_TO_TICKS(300)); }
     if (!p->staConn) p->otaFail("Kein Internet (Heimnetz nicht verbunden)");
     else if (p->fetchManifest()) {
       if (p->otaWantInstall) p->download();
@@ -730,6 +738,7 @@ class EspPlatform : public TgPlatform {
                  tgParseVersion(p->ota.manVer) > tgParseVersion(TG_VERSION) ? "Update verfügbar" : "Aktuell");
       }
     }
+    g_mqPause = false;
     p->otaBusy = false;
     vTaskDelete(nullptr);
   }
@@ -744,10 +753,16 @@ class EspPlatform : public TgPlatform {
     c.keep_alive_enable = false;
     esp_http_client_handle_t h = esp_http_client_init(&c);
     if (!h) return nullptr;
+    g_httpErr[0] = 0;
     for (int i = 0; i < 4; i++) {
-      if (esp_http_client_open(h, 0) != ESP_OK) break;
+      esp_err_t e = esp_http_client_open(h, 0);
+      if (e != ESP_OK) {
+        snprintf(g_httpErr, sizeof g_httpErr, "%s, frei %u KB", esp_err_to_name(e), (unsigned)(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) / 1024));
+        break;
+      }
       *len = esp_http_client_fetch_headers(h);
       int st = esp_http_client_get_status_code(h);
+      if (st != 200 && !(st >= 300 && st < 400)) snprintf(g_httpErr, sizeof g_httpErr, "HTTP %d", st);
       if (st == 200) return h;
       if (st >= 300 && st < 400) {
         esp_http_client_set_redirection(h);
@@ -764,7 +779,12 @@ class EspPlatform : public TgPlatform {
     snprintf(url, sizeof url, "%s?n=%08lx", TG_MANIFEST_URL, (unsigned long)esp_random());
     int64_t len = 0;
     esp_http_client_handle_t h = httpOpen(url, &len);
-    if (!h) { otaFail("GitHub nicht erreichbar"); return false; }
+    if (!h) {
+      char m[140];
+      snprintf(m, sizeof m, "GitHub nicht erreichbar%s%s%s", g_httpErr[0] ? " (" : "", g_httpErr, g_httpErr[0] ? ")" : "");
+      otaFail(m);
+      return false;
+    }
     std::string body;
     char buf[512];
     int r;
@@ -1196,7 +1216,6 @@ static esp_err_t apiHandler(httpd_req_t* req) {
 // ======================================================================= Fernzugriff (MQTT-Tunnel)
 // Nur ESP Haupttor (Nr. 1) im Heim-WLAN. Das Handy schickt dieselben signierten API-Anfragen
 // wie im WLAN – verpackt in MQTT – an tobigarage/<id>/q; die Antwort geht an tobigarage/<id>/a/<handy>.
-static esp_mqtt_client_handle_t g_mq = nullptr;
 static uint32_t g_mqVer = 0;
 static char g_mqSys[17] = "";
 static char g_mqTopicQ[48] = "";
@@ -1287,7 +1306,7 @@ static void mqStop() {
 }
 
 static void mqLoop() {
-  if (TG_NODE != 1) return;
+  if (TG_NODE != 1 || g_mqPause) return;
   static uint32_t at = 0;
   uint32_t now = millis();
   if (now - at < 1000) return;
