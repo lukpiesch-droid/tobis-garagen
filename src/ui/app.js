@@ -1662,9 +1662,9 @@
       more.style.display = items.length < total ? "" : "none";
     }
     async function load() {
-      var r = await api.call("/api/adm/log", { off: items.length, n: 60 });
+      var r = await api.call("/api/adm/log", { off: items.length, n: window.TG_REMOTE ? 20 : 60 });
       if (!alive(tok)) return;
-      if (r.ok) { items = items.concat(r.items); total = r.total; draw(); } else toast(r.msg || "Fehler", "bad");
+      if (r.ok) { items = items.concat(r.items); total = r.total; draw(); } else toast(r.msg || "Fehler (" + (r.err || "?") + (r.status ? ", " + r.status : "") + ")", "bad");
     }
     more.addEventListener("click", function () { busy(more, load); });
     await load();

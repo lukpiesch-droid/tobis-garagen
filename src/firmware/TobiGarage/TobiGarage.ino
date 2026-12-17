@@ -1228,7 +1228,7 @@ static void mqHandle(const char* data, int len) {
     if (cJSON_IsString(x = cJSON_GetObjectItem(hh, "boot"))) q.hBoot = x->valuestring;
   }
   TgRes r;
-  if (strncmp(q.path, "/api/", 5)) { r.status = 404; r.body = "{\"ok\":0,\"err\":\"notfound\"}"; }
+  if (strncmp(q.path, "/api/", 5)) { r.status = 404; r.body = "{\"ok\":0,\"err\":\"notfound\",\"msg\":\"Unbekannte Anfrage\"}"; }
   else {
     lock();
     core->handle(q, r);
@@ -1241,7 +1241,13 @@ static void mqHandle(const char* data, int len) {
   char* out = cJSON_PrintUnformatted(a);
   char topic[80];
   snprintf(topic, sizeof topic, "tobigarage/%s/a/%s", g_mqSys, c->valuestring);
-  if (out && g_mq) esp_mqtt_client_publish(g_mq, topic, out, 0, 0, 0);
+  int pr = -1;
+  if (out && g_mq) pr = esp_mqtt_client_publish(g_mq, topic, out, 0, 0, 0);
+  if (pr < 0 && g_mq) {
+    char e[160];
+    snprintf(e, sizeof e, "{\"i\":%.0f,\"s\":500,\"b\":\"{\\\"ok\\\":0,\\\"err\\\":\\\"big\\\",\\\"msg\\\":\\\"Antwort zu groß für Fernzugriff (%u Bytes)\\\"}\"}", cJSON_IsNumber(i) ? i->valuedouble : 0.0, (unsigned)r.body.size());
+    esp_mqtt_client_publish(g_mq, topic, e, 0, 0, 0);
+  }
   cJSON_free(out);
   cJSON_Delete(a);
   cJSON_Delete(m);
@@ -1320,7 +1326,7 @@ static void mqLoop() {
   cfg.credentials.authentication.password = pass;
   cfg.session.keepalive = 45;
   cfg.buffer.size = 8192;
-  cfg.buffer.out_size = 8192;
+  cfg.buffer.out_size = 16384;
   cfg.network.reconnect_timeout_ms = 5000;
   cfg.task.stack_size = 8192;
   g_mq = esp_mqtt_client_init(&cfg);

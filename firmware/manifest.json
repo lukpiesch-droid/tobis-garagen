@@ -1,20 +1,20 @@
 {
  "product": "tobi-garage",
- "version": "13.3.2",
- "date": "2026-12-16",
- "notes": "Android-App wechselt automatisch: in Reichweite über „Tobias“, sonst über Internet (Fernzugriff-Link wird von selbst gespeichert).",
+ "version": "13.3.3",
+ "date": "2026-12-17",
+ "notes": "Protokoll über Fernzugriff: lädt in kleineren Stücken, größerer Sendepuffer, genaue Fehlermeldung statt nur „Fehler“.",
  "nodes": {
   "1": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.3.2.bin",
-   "file": "tobi-garage-nr1-13.3.2.bin",
-   "size": 1258864,
-   "sha256": "3c287b9af64c6a53955768b4c23ad7eedf83b59e695c660a16bf434a1ea06903"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.3.3.bin",
+   "file": "tobi-garage-nr1-13.3.3.bin",
+   "size": 1259184,
+   "sha256": "bcf3d3b8d5d1e230da69bc914694fa503dde688e0c4bd859c887fd67b7abbf42"
   },
   "2": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.3.2.bin",
-   "file": "tobi-garage-nr2-13.3.2.bin",
-   "size": 1230480,
-   "sha256": "61e3415119c6797b51955887ff95d88f3f307f6056dabf6d444975b5136d24dd"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.3.3.bin",
+   "file": "tobi-garage-nr2-13.3.3.bin",
+   "size": 1230528,
+   "sha256": "fcead83ee5fc19dc919bee9b19ebd3d823c0b8c833b0d11e1a4d5f4145ddb8ba"
   }
  }
 }
