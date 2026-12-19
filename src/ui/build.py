@@ -37,7 +37,7 @@ open(os.path.join(DIST, "index.html"), "w", encoding="utf-8").write(html)
 # ---- Fernzugriff-Seite (GitHub Pages): gleiche App, Transport über MQTT (mqtt.js vom CDN)
 rjs = min_js("\n".join(rd(p) for p in ["crypto.js", "client.js"] + (["qr.js"] if os.path.exists(os.path.join(HERE, "qr.js")) else []) + ["remote.js", "app.js"]))
 fern = rd("index.html").replace("/*CSS*/", css)
-fern = fern.replace('<link rel="manifest" href="/app.webmanifest">', "").replace('<link rel="apple-touch-icon" href="/icon-192.png">', '<link rel="apple-touch-icon" href="icon-192.png">').replace('<link rel="icon" href="/favicon.svg" type="image/svg+xml">', '<link rel="icon" href="icon-192.png">')
+fern = fern.replace('<link rel="manifest" href="/app.webmanifest">', "").replace('<link rel="apple-touch-icon" href="/icon-192.png">', '<link rel="apple-touch-icon" href="icon-192.png">').replace('<link rel="icon" href="/icon-192.png" type="image/png">', '<link rel="icon" href="icon-192.png">')
 fern = fern.replace("<title>Garage</title>", "<title>Garage Tobi · Fernzugriff</title>")
 fern = fern.replace("<script>/*JS*/</script>", '<script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script><script>' + rjs.replace("</script", "<\\/script") + "</script>")
 fern = re.sub(r">\s+<", "><", fern)
@@ -68,7 +68,7 @@ def icon(size, path, rounded=False):
     from PIL import Image
     im = Image.open(path).convert("RGB")
     im.quantize(colors=96, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG).save(path, optimize=True)
-icon(192, os.path.join(DIST, "icon-192.png"))
+import shutil; shutil.copy("/home/claude/tobi/ui/icon-192.png", os.path.join(DIST, "icon-192.png"))
 fav = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0b1830"/><g fill="none" stroke="#e1ebf7" stroke-width="4.6" stroke-linejoin="round" stroke-linecap="round" transform="translate(4 4) scale(.875)"><path d="M9 27.5 32 10l23 17.5V56H9z"/><path d="M19 56V35h26v21M19 42h26M19 49h26"/></g></svg>'
 open(os.path.join(DIST, "favicon.svg"), "w").write(fav)
 man = {"name": "Garage Tobi", "short_name": "Garage", "start_url": "/", "scope": "/", "display": "standalone",
@@ -78,7 +78,7 @@ open(os.path.join(DIST, "app.webmanifest"), "w").write(json.dumps(man, ensure_as
 
 # ---- Firmware-Header
 files = [("/", "index.html", "text/html; charset=utf-8"), ("/app.webmanifest", "app.webmanifest", "application/manifest+json"),
-         ("/icon-192.png", "icon-192.png", "image/png"), ("/favicon.svg", "favicon.svg", "image/svg+xml")]
+         ("/icon-192.png", "icon-192.png", "image/png")]
 out = ["// Automatisch erzeugt von ui/build.py – nicht von Hand ändern", "#pragma once", "#include <stdint.h>", "#include <stddef.h>",
        "struct TgUiFile { const char* path; const char* type; const uint8_t* data; size_t len; };"]
 allh = hashlib.sha256()

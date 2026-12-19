@@ -1,20 +1,20 @@
 {
  "product": "tobi-garage",
- "version": "13.3.5",
- "date": "2026-12-17",
- "notes": "Fernzugriff stabiler: weniger Speicher für die Broker-Verbindung, nach Update-Suche und bei wiederholten Broker-Fehlern automatischer Neustart von ESP Haupttor.",
+ "version": "13.3.6",
+ "date": "2026-12-19",
+ "notes": "Neues App-Symbol (Baumkletterer) für Homescreen und App",
  "nodes": {
   "1": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.3.5.bin",
-   "file": "tobi-garage-nr1-13.3.5.bin",
-   "size": 1259760,
-   "sha256": "8eaee0f06e63557e538327372d3880b8e157e03ab9e28e8cf744bf1597e7f19b"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.3.6.bin",
+   "file": "tobi-garage-nr1-13.3.6.bin",
+   "size": 1265296,
+   "sha256": "f456fa6720d7a2e579519eac65017412bcb8686df55ab0f3b4bad68c9f888fc5"
   },
   "2": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.3.5.bin",
-   "file": "tobi-garage-nr2-13.3.5.bin",
-   "size": 1233472,
-   "sha256": "81bf0daee4c083e22d7b2fd04e3dd60410dc33e22c5f6542d57ab7653a95521f"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.3.6.bin",
+   "file": "tobi-garage-nr2-13.3.6.bin",
+   "size": 1239024,
+   "sha256": "1700127ec2715400d7c1410c57cfbf9ad03555ceb19abf2f12bfd3bcbada8c04"
   }
  }
 }

@@ -1,1 +1,1 @@
-Web-Seite bleibt bedienbar, wenn der zweite ESP32 nicht erreichbar ist (Funkrufe ohne Partner als Broadcast, seltener).
+Neues App-Symbol (Baumkletterer) für Homescreen und App
