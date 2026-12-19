@@ -2,7 +2,7 @@
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $ProgressPreference = "SilentlyContinue"
 $base = "https://lukpiesch-droid.github.io/tobis-garagen"
-$macs = @{ "30:76:f5:93:f7:18" = 1; "f8:b3:b7:a2:8b:54" = 2 }
+$macs = @{ "a4:f0:0f:66:99:0c" = 1; "a4:f0:0f:66:ce:70" = 2; "30:76:f5:93:f7:18" = 1; "f8:b3:b7:a2:8b:54" = 2 }
 Write-Host "=== Garage Tobi - Update (Einstellungen bleiben) ===" -ForegroundColor Cyan
 $et = Get-ChildItem "$env:LOCALAPPDATA\Arduino15\packages\esp32\tools\esptool_py" -Recurse -Filter esptool.exe -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
 $dir = Join-Path $env:TEMP "TobiGarageUpd"; Remove-Item -Recurse -Force $dir -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force $dir | Out-Null
