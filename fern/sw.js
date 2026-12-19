@@ -1,5 +1,5 @@
 // Garage Tobi · Fernzugriff: Seite zwischenspeichern, damit sie auch ohne Internet öffnet
-const C = "tg-fern-1";
+const C = "tg-fern-2";
 const FILES = ["./", "index.html", "manifest.json", "icon-v2-192.png", "https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => Promise.all(FILES.map(f => c.add(new Request(f, { mode: f.startsWith("http") ? "no-cors" : "same-origin" })).catch(() => {}))))); });
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));

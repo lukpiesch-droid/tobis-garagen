@@ -33,8 +33,19 @@
   }
   var cid = ls.getItem("tg.cid");
   if (!cid) { cid = "p" + Math.random().toString(36).slice(2, 12); ls.setItem("tg.cid", cid); }
+  // Jede offene Seite (Tab, Startbildschirm, App) bekommt eine eigene Kennung beim Broker.
+  // Gleiche Kennung in zwei Fenstern -> der Broker wirft sie abwechselnd raus (kurze Aussetzer).
+  cid = cid + Math.random().toString(36).slice(2, 6);
   var cli = null, ready = null, seq = 1, wait = {};
   var tq = "tobigarage/" + R.s + "/q", ta = "tobigarage/" + R.s + "/a/" + cid;
+  // Kurz getrennt (Handy wechselt Netz, Broker-Neustart): bis zu 6 s auf die Wiederverbindung warten
+  function whenConnected(ms) {
+    if (cli && cli.connected) return Promise.resolve(true);
+    return new Promise(function (r) {
+      var done = false, t = setTimeout(function () { if (!done) { done = true; r(false); } }, ms);
+      cli.once("connect", function () { if (!done) { done = true; clearTimeout(t); setTimeout(function () { r(true); }, 150); } });
+    });
+  }
 
   function connect() {
     if (ready) return ready;
@@ -75,6 +86,7 @@
   P.raw = async function (path, body, headers) {
     if (typeof mqtt === "undefined") return noNet("Keine Internetverbindung");
     var ok = await Promise.race([connect(), timeout(9000)]);
+    if (ok && !cli.connected) ok = await whenConnected(6000);
     if (!ok || !cli.connected) return noNet("Keine Verbindung zum Internet-Broker");
     netFail = 0; showLocal(false);
     var i = seq++;

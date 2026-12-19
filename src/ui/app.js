@@ -277,7 +277,7 @@
   function fastPoll() { S.fast = Date.now() + 4000; clearTimeout(S.timer); S.timer = setTimeout(poll, 250); }
   function setConn(on) {
     if (on) S.fail = 0; else S.fail++;
-    var c = on || S.fail < 2;
+    var c = on || S.fail < (window.TG_REMOTE && !window.TG_REMOTE.none ? 3 : 2);
     if (c !== S.conn) {
       S.conn = c;
       var bar = document.querySelector(".conn");
