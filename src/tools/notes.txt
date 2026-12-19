@@ -1,1 +1,1 @@
-Neues App-Symbol; Einstellungen laden automatisch nach, wenn der ESP32 verzögert antwortet (keine 'null'-Anzeige mehr)
+ESP Haupttor: Update übers Internet startet erst neu und lädt dann mit vollem Speicher (Fernzugriff war im Weg)

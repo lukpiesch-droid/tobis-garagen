@@ -181,6 +181,13 @@ class EspPlatform : public TgPlatform {
       logPart = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_SPIFFS, nullptr);
       if (logPart) esp_partition_erase_range(logPart, 0, LOG_SECTORS * 4096);
     }
+    uint8_t ob = 0;
+    if (nvs_get_u8(nvs, "otab", &ob) == ESP_OK && ob) {
+      nvs_erase_key(nvs, "otab");  // nur einmal versuchen
+      nvs_commit(nvs);
+      bootOta = true;
+      g_mqPause = true;
+    }
     uint8_t ch = 1;
     if (nvs_get_u8(nvs, "ch", &ch) == ESP_OK && ch >= 1 && ch <= 13) homeCh = ch;
     logPart = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_SPIFFS, nullptr);
@@ -711,8 +718,23 @@ class EspPlatform : public TgPlatform {
     snprintf(ota.msg, sizeof ota.msg, "Prüfe GitHub …");
     xTaskCreatePinnedToCore(otaTask, "ota", 10240, this, 3, nullptr, 0);
   }
+  bool bootOta = false;  // nach Neustart Update laden, bevor der Broker verbindet
   void otaStart() override {
     if (otaBusy) return;
+#if TG_NODE == 1
+    // Broker-Verbindung belegt viel Speicher: erst neu starten, dann mit vollem Speicher laden
+    if (g_mq && !bootOta) {
+      nvs_set_u8(nvs, "otab", 1);
+      nvs_commit(nvs);
+      otaBusy = true;
+      ota.st = 2;
+      ota.pct = 0;
+      snprintf(ota.msg, sizeof ota.msg, "Startet neu und lädt dann das Update …");
+      Serial.println("Update: Neustart, danach Download ohne Broker");
+      g_needRestart = true;
+      return;
+    }
+#endif
     otaBusy = true;
     otaWantInstall = true;
     ota.st = 2;
@@ -1656,6 +1678,21 @@ void loop() {
   unlock();
   plat.wifiLoop();
   steerLoop();
+  // Vorgemerktes Update nach dem Neustart: sobald Internet da ist, laden (Broker wartet so lange)
+  if (plat.bootOta) {
+    TgWifiStatus ws;
+    plat.wifiStatus(ws);
+    if (ws.staConnected && t > 4000) {
+      Serial.println("Update: Download nach Neustart");
+      lock();
+      plat.otaStart();
+      unlock();
+      plat.bootOta = false;
+    } else if (t > 90000) {
+      plat.bootOta = false;
+      g_mqPause = false;
+    }
+  }
   mqLoop();
   plat.hopLoop();
   plat.rateLoop();

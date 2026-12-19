@@ -1,20 +1,20 @@
 {
  "product": "tobi-garage",
- "version": "13.3.7",
+ "version": "13.3.8",
  "date": "2026-12-19",
- "notes": "Neues App-Symbol; Einstellungen laden automatisch nach, wenn der ESP32 verzögert antwortet (keine 'null'-Anzeige mehr)",
+ "notes": "ESP Haupttor: Update übers Internet startet erst neu und lädt dann mit vollem Speicher (Fernzugriff war im Weg)",
  "nodes": {
   "1": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.3.7.bin",
-   "file": "tobi-garage-nr1-13.3.7.bin",
-   "size": 1265376,
-   "sha256": "0380fb76f039490b5c56400793fe8b551db2ff39dda1b5f037f1af43f565621b"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.3.8.bin",
+   "file": "tobi-garage-nr1-13.3.8.bin",
+   "size": 1265776,
+   "sha256": "fed9585d668ae243fc24f4f3bc5dace43dd63e886f71fc25b5e53fa1f20369cb"
   },
   "2": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.3.7.bin",
-   "file": "tobi-garage-nr2-13.3.7.bin",
-   "size": 1239104,
-   "sha256": "1ad295cedc8f70bd16233f4f424b07a55431f242a4d1421eb9bcb27509cfb23d"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.3.8.bin",
+   "file": "tobi-garage-nr2-13.3.8.bin",
+   "size": 1239424,
+   "sha256": "dee1c8d5f592c6d56f144d1f882784550a02f7a3c39c6cd5ba16ea68823ece51"
   }
  }
 }

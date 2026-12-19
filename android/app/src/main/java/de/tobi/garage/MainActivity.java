@@ -380,7 +380,7 @@ public class MainActivity extends Activity {
                         r.put("b64", android.util.Base64.encodeToString(bin, android.util.Base64.NO_WRAP));
                         res = r.toString();
                     } catch (Exception e) {
-                        res = "{\"ok\":false,\"msg\":" + org.json.JSONObject.quote(String.valueOf(e.getMessage())) + "}";
+                        res = "{\"ok\":false,\"msg\":" + org.json.JSONObject.quote(e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName()) + "}";
                     }
                     try {
                         cm.unregisterNetworkCallback(self);
@@ -398,7 +398,7 @@ public class MainActivity extends Activity {
         try {
             cm.requestNetwork(req, c, 10000);
         } catch (Exception e) {
-            fwResult("{\"ok\":false}");
+            fwResult("{\"ok\":false,\"msg\":" + org.json.JSONObject.quote("Netz-Anfrage: " + e) + "}");
         }
     }
 
