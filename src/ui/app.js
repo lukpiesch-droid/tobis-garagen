@@ -303,6 +303,7 @@
       }
     }
     if (route().name === "" && homeRefs) updateHome();
+    if (route().name === "settings" && S.setNoSt && !document.querySelector(".sheet-bg")) render();
   }
 
   // ------------------------------------------------------------ Startseite
@@ -727,13 +728,15 @@
       app.append(h("div", { class: "sec" }, "Zugang"),
         item("user", "", "Anmelden", "Mit Admin- oder Gast-PIN", sheetLogin),
         item("spark", "g", "Besucher-Code", "Einmal-Code für ein Tor oder einen Gast-Zugang", sheetCode),
-        S.hello.maint ? item("key", "a", "Admin-PIN neu setzen", "Wartungsmodus ist aktiv", sheetResetAdmin) : null,
+        S.hello.maint ? item("key", "a", "Admin-PIN neu setzen", "Wartungsmodus ist aktiv", sheetResetAdmin) : "",
         h("div", { class: "sec" }, "System"), appItem(), item("info", "", "Info", "Version und Netzwerk", function () { go("info"); }));
       return;
     }
     var admin = isAdmin(), a = st && st.adm, me = st ? st.me : { name: c.name, role: c.role };
+    S.setNoSt = !st;
     app.append(h("div", { class: "sec" }, "Benutzer"),
       item("dot", "g", admin ? "Administrator angemeldet" : "Als Gast angemeldet", (admin ? "Admin" : "Gast") + " · " + me.name, function () { go("me"); }));
+    if (!st) app.append(h("div", { class: "banner warn" }, h("span", { class: "bi" }, h("span", { class: "spin" })), h("div", null, "Einstellungen werden vom ESP32 geladen …", h("small", null, "Erscheinen automatisch, sobald der ESP32 antwortet."))));
     if (admin && a) {
       app.append(
         item("clock", "", "Benutzerrechte & Zeiten", "Pro Handy: Zeiten, Auto-Zu und Auto-Auf", function () { go("devices/rights"); }),
@@ -754,7 +757,7 @@
         item("clock", st.t ? "" : "a", "Uhrzeit", st.t ? fmtDT(st.t) : "Nicht gestellt – wichtig für Zeitfenster", function () { go("time"); }),
         h("div", { class: "sec" }, "System"),
         item("cloud", a.upd ? "g" : "", "Firmware-Update", "V" + st.v + (a.upd ? " · Update " + a.upd + " verfügbar" : " · über Internet oder Datei"), function () { go("ota"); }),
-        st.me.rem && !window.TG_REMOTE ? item("cloud", "g", "Fernzugriff auf diesem Handy", "Link für unterwegs öffnen oder speichern", sheetRemoteLink) : null,
+        st.me.rem && !window.TG_REMOTE ? item("cloud", "g", "Fernzugriff auf diesem Handy", "Link für unterwegs öffnen oder speichern", sheetRemoteLink) : "",
         appItem(),
         item("share", "g", "App weitergeben", "Download-Link für Android · Anleitung fürs iPhone", sheetShareApp),
         item("list", "", "Protokoll", "Wer hat wann welches Tor bedient", function () { go("log"); }),
@@ -764,7 +767,7 @@
       app.append(
         item("door", "", "Meine Tore", st ? st.g.map(function (g) { return g.n; }).join(" · ") : "", function () { go(""); }),
         item("hand", "", "Bedienung", prefs.hold ? "Zum Auslösen gedrückt halten" : "Antippen löst sofort aus", function () { go("prefs"); }),
-        st && st.me.rem && !window.TG_REMOTE ? item("cloud", "g", "Fernzugriff auf diesem Handy", "Link für unterwegs öffnen oder speichern", sheetRemoteLink) : null,
+        st && st.me.rem && !window.TG_REMOTE ? item("cloud", "g", "Fernzugriff auf diesem Handy", "Link für unterwegs öffnen oder speichern", sheetRemoteLink) : "",
         appItem(),
         item("share", "g", "App weitergeben", "Download-Link für Android", sheetShareApp),
         item("info", "", "Info", "Version und Verbindung", function () { go("info"); }));

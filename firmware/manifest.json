@@ -1,20 +1,20 @@
 {
  "product": "tobi-garage",
- "version": "13.3.6",
+ "version": "13.3.7",
  "date": "2026-12-19",
- "notes": "Neues App-Symbol (Baumkletterer) für Homescreen und App",
+ "notes": "Neues App-Symbol; Einstellungen laden automatisch nach, wenn der ESP32 verzögert antwortet (keine 'null'-Anzeige mehr)",
  "nodes": {
   "1": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.3.6.bin",
-   "file": "tobi-garage-nr1-13.3.6.bin",
-   "size": 1265296,
-   "sha256": "f456fa6720d7a2e579519eac65017412bcb8686df55ab0f3b4bad68c9f888fc5"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.3.7.bin",
+   "file": "tobi-garage-nr1-13.3.7.bin",
+   "size": 1265376,
+   "sha256": "0380fb76f039490b5c56400793fe8b551db2ff39dda1b5f037f1af43f565621b"
   },
   "2": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.3.6.bin",
-   "file": "tobi-garage-nr2-13.3.6.bin",
-   "size": 1239024,
-   "sha256": "1700127ec2715400d7c1410c57cfbf9ad03555ceb19abf2f12bfd3bcbada8c04"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.3.7.bin",
+   "file": "tobi-garage-nr2-13.3.7.bin",
+   "size": 1239104,
+   "sha256": "1ad295cedc8f70bd16233f4f424b07a55431f242a4d1421eb9bcb27509cfb23d"
   }
  }
 }
