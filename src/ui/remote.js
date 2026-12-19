@@ -57,10 +57,26 @@
   }
   function timeout(ms) { return new Promise(function (r) { setTimeout(function () { r(false); }, ms); }); }
 
+  // Ohne Internet (z. B. direkt im WLAN „Tobias“): Knopf zur lokalen Seite anbieten
+  var localBtn = null;
+  function showLocal(on) {
+    if (window.TobiApp) return;  // die App schaltet selbst um
+    if (on && !localBtn) {
+      localBtn = document.createElement("a");
+      localBtn.href = "http://192.168.4.1/";
+      localBtn.className = "btn pri";
+      localBtn.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));width:min(92vw,480px);z-index:90;box-shadow:0 14px 40px rgba(0,0,0,.6)";
+      localBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1.2" fill="currentColor"/></svg><span>Direkt über WLAN „Tobias“ öffnen</span>';
+      document.body.appendChild(localBtn);
+    } else if (!on && localBtn) { localBtn.remove(); localBtn = null; }
+  }
+  var netFail = 0;
+  function noNet(msg) { if (++netFail >= 2) showLocal(true); return { ok: 0, err: "net", msg: msg, status: 0 }; }
   P.raw = async function (path, body, headers) {
-    if (typeof mqtt === "undefined") return { ok: 0, err: "net", msg: "Keine Internetverbindung", status: 0 };
+    if (typeof mqtt === "undefined") return noNet("Keine Internetverbindung");
     var ok = await Promise.race([connect(), timeout(9000)]);
-    if (!ok || !cli.connected) return { ok: 0, err: "net", msg: "Keine Verbindung zum Internet-Broker", status: 0 };
+    if (!ok || !cli.connected) return noNet("Keine Verbindung zum Internet-Broker");
+    netFail = 0; showLocal(false);
     var i = seq++;
     headers = headers || {};
     var msg = {
@@ -81,3 +97,7 @@
   };
   P.upload = async function () { return { ok: 0, msg: "Update per Datei geht nur im WLAN „Tobias“" }; };
 })();
+// Seite auch ohne Internet öffnen können (dann mit Knopf zur lokalen Seite)
+if ("serviceWorker" in navigator && location.protocol === "https:" && !window.TobiApp) {
+  try { navigator.serviceWorker.register("sw.js"); } catch (e) {}
+}

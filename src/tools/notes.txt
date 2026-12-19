@@ -1,1 +1,1 @@
-ESP Haupttor: Update übers Internet startet erst neu und lädt dann mit vollem Speicher (Fernzugriff war im Weg)
+Neues Homescreen-Symbol auch für die lokale Web-Seite (192.168.4.1); Update Haupttor nach Neustart

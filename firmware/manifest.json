@@ -1,20 +1,20 @@
 {
  "product": "tobi-garage",
- "version": "13.3.8",
+ "version": "13.3.9",
  "date": "2026-12-19",
- "notes": "ESP Haupttor: Update übers Internet startet erst neu und lädt dann mit vollem Speicher (Fernzugriff war im Weg)",
+ "notes": "Neues Homescreen-Symbol auch für die lokale Web-Seite (192.168.4.1); Update Haupttor nach Neustart",
  "nodes": {
   "1": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.3.8.bin",
-   "file": "tobi-garage-nr1-13.3.8.bin",
-   "size": 1265776,
-   "sha256": "fed9585d668ae243fc24f4f3bc5dace43dd63e886f71fc25b5e53fa1f20369cb"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.3.9.bin",
+   "file": "tobi-garage-nr1-13.3.9.bin",
+   "size": 1265792,
+   "sha256": "11f03295b149e8dc9fa4f3054c34d0c1d5fc50f743f934f398de12358362ffc3"
   },
   "2": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.3.8.bin",
-   "file": "tobi-garage-nr2-13.3.8.bin",
-   "size": 1239424,
-   "sha256": "dee1c8d5f592c6d56f144d1f882784550a02f7a3c39c6cd5ba16ea68823ece51"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.3.9.bin",
+   "file": "tobi-garage-nr2-13.3.9.bin",
+   "size": 1239440,
+   "sha256": "1fdfb799fac7e08237d05d51988299326ced0287586664860026ca5923c3d53c"
   }
  }
 }

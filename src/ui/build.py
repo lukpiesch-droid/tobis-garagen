@@ -37,7 +37,7 @@ open(os.path.join(DIST, "index.html"), "w", encoding="utf-8").write(html)
 # ---- Fernzugriff-Seite (GitHub Pages): gleiche App, Transport über MQTT (mqtt.js vom CDN)
 rjs = min_js("\n".join(rd(p) for p in ["crypto.js", "client.js"] + (["qr.js"] if os.path.exists(os.path.join(HERE, "qr.js")) else []) + ["remote.js", "app.js"]))
 fern = rd("index.html").replace("/*CSS*/", css)
-fern = fern.replace('<link rel="manifest" href="/app.webmanifest">', "").replace('<link rel="apple-touch-icon" href="/icon-192.png">', '<link rel="apple-touch-icon" href="icon-v2-192.png"><link rel="manifest" href="manifest.json">').replace('<link rel="icon" href="/icon-192.png" type="image/png">', '<link rel="icon" href="icon-v2-192.png">')
+fern = fern.replace('<link rel="manifest" href="/app-v2.webmanifest">', "").replace('<link rel="apple-touch-icon" href="/icon-v2-192.png">', '<link rel="apple-touch-icon" href="icon-v2-192.png"><link rel="manifest" href="manifest.json">').replace('<link rel="icon" href="/icon-v2-192.png" type="image/png">', '<link rel="icon" href="icon-v2-192.png">')
 fern = fern.replace("<title>Garage</title>", "<title>Garage Tobi · Fernzugriff</title>")
 fern = fern.replace("<script>/*JS*/</script>", '<script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script><script>' + rjs.replace("</script", "<\\/script") + "</script>")
 fern = re.sub(r">\s+<", "><", fern)
@@ -73,12 +73,14 @@ fav = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="
 open(os.path.join(DIST, "favicon.svg"), "w").write(fav)
 man = {"name": "Garage Tobi", "short_name": "Garage", "start_url": "/", "scope": "/", "display": "standalone",
        "background_color": "#040a14", "theme_color": "#040a14", "lang": "de",
-       "icons": [{"src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"}]}
+       "icons": [{"src": "/icon-v2-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"}]}
 open(os.path.join(DIST, "app.webmanifest"), "w").write(json.dumps(man, ensure_ascii=False))
+open(os.path.join(DIST, "app-v2.webmanifest"), "w").write(json.dumps(man, ensure_ascii=False))
+shutil.copy(os.path.join(DIST, "icon-192.png"), os.path.join(DIST, "icon-v2-192.png"))  # für den Simulator
 
 # ---- Firmware-Header
-files = [("/", "index.html", "text/html; charset=utf-8"), ("/app.webmanifest", "app.webmanifest", "application/manifest+json"),
-         ("/icon-192.png", "icon-192.png", "image/png")]
+files = [("/", "index.html", "text/html; charset=utf-8"), ("/app-v2.webmanifest", "app.webmanifest", "application/manifest+json"),
+         ("/icon-v2-192.png", "icon-192.png", "image/png")]
 out = ["// Automatisch erzeugt von ui/build.py – nicht von Hand ändern", "#pragma once", "#include <stdint.h>", "#include <stddef.h>",
        "struct TgUiFile { const char* path; const char* type; const uint8_t* data; size_t len; };"]
 allh = hashlib.sha256()
