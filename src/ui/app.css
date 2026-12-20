@@ -51,6 +51,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .status{margin-top:18px;border-radius:var(--r);border:1.5px solid var(--line);background:var(--card);display:grid;grid-template-columns:1fr 1px 1fr 1px 1fr;align-items:center;padding:22px 6px;cursor:pointer}
 .status .sep{background:var(--line2);height:62px}
 .status .nd{text-align:center;padding:0 6px}
+.status .nd.tap{cursor:pointer;border-radius:14px;transition:background .15s}
+.status .nd.tap:active{background:rgba(255,255,255,.06)}
 .status .nd b{display:inline-flex;align-items:center;gap:9px;font-size:16.5px;font-weight:800;letter-spacing:.3px;white-space:nowrap}
 .status .nd b i{width:12px;height:12px;border-radius:50%;background:#7b8ba0;display:inline-block}
 .status .nd b i.on{background:var(--green);box-shadow:0 0 10px var(--green)}

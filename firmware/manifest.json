@@ -1,20 +1,20 @@
 {
  "product": "tobi-garage",
- "version": "13.4.0",
+ "version": "13.4.1",
  "date": "2026-12-20",
- "notes": "Funk: kehrt nach Verbindungsaufbau mit normaler Rate automatisch auf Long Range zurück, volle Sendeleistung, Funkmodus in der Anzeige",
+ "notes": "Startseite: unten auf Haupttor / 3 Tore tippen, um in der App den ESP32 zu wechseln",
  "nodes": {
   "1": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.4.0.bin",
-   "file": "tobi-garage-nr1-13.4.0.bin",
-   "size": 1266288,
-   "sha256": "8472a0060a16bfb5adb5ab2c6c28e00b9b584578fd425dc0769b25282b2a5584"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr1-13.4.1.bin",
+   "file": "tobi-garage-nr1-13.4.1.bin",
+   "size": 1266768,
+   "sha256": "30d4dcfaf9b1a981fa0b12b5cce401318fec8b26371d7af648fb9e543991a3ea"
   },
   "2": {
-   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.4.0.bin",
-   "file": "tobi-garage-nr2-13.4.0.bin",
-   "size": 1239936,
-   "sha256": "15c40ff77aabee6ac9842ebab5de9d0f1b5e2734420816e9e532d1da136f2144"
+   "url": "https://lukpiesch-droid.github.io/tobis-garagen/firmware/tobi-garage-nr2-13.4.1.bin",
+   "file": "tobi-garage-nr2-13.4.1.bin",
+   "size": 1240416,
+   "sha256": "dd41414d295b8ee9b623833fac2f0e27ba6931e8e7dced7043654bcfa9fc96de"
   }
  }
 }

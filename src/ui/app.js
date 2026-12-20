@@ -496,7 +496,7 @@
       var line = !S.conn || !n.on ? "–" : !st ? "online" : n.sta && n.rssi ? n.rssi + " dBm" : n.me ? "verbunden" : (n.rssi ? n.rssi + " dBm" : "online");
       if (st && !n.me && !n.paired) line = "nicht gekoppelt";
       if (n.me && S.conn) line = "hier";
-      el.append(h("div", { class: "nd" + (n.me && S.conn ? " me" : "") }, h("b", null, h("i", { class: n.on && S.conn ? "on" : "" }), n.n === 1 ? "Haupttor" : "3 Tore"), h("span", null, line)));
+      el.append(h("div", { class: "nd tap" + (n.me && S.conn ? " me" : ""), onclick: function () { sheetEspSwitch(n.n); } }, h("b", null, h("i", { class: n.on && S.conn ? "on" : "" }), n.n === 1 ? "Haupttor" : "3 Tore"), h("span", null, line)));
       el.append(h("div", { class: "sep" }));
     });
     el.append(h("div", { class: "cnt" }, h("b", { class: online === 2 ? "g" : online === 1 ? "a" : "" }, String(online)), h("span", null, "online")));    var my = (S.st && S.st.node) || (S.hello && S.hello.node);
@@ -506,6 +506,35 @@
       else if (my && S.conn) homeRefs.via.append(h("i", { html: IC.wifi }), h("span", null, "Verbunden mit ", h("b", null, my === 1 ? "ESP Haupttor" : "ESP 3 Tore"), my === 1 ? "" : " (Werkzeug · Magazin · Manuela)"));
       homeRefs.via.className = "via" + (my === 1 ? " n1" : my === 2 ? " n2" : "");
     }
+  }
+
+  // Unten auf der Startseite: auf Haupttor / 3 Tore tippen = Handy mit diesem ESP32 verbinden (nur App)
+  function sheetEspSwitch(want) {
+    var my = (S.st && S.st.node) || (S.hello && S.hello.node);
+    var inApp = !!(window.TobiApp && TobiApp.connectTo);
+    var name = function (n) { return n === 1 ? "ESP Haupttor" : "ESP 3 Tore"; };
+    var box = h("div", null, h("h2", null, "Verbunden mit"), h("p", null, window.TG_REMOTE ? "Fernzugriff übers Internet" : my ? name(my) : "–"));
+    if (window.TG_REMOTE) {
+      box.append(h("p", { class: "hint" }, "Über den Fernzugriff läuft alles über ESP Haupttor ins Internet – hier gibt es nichts umzuschalten."));
+    } else if (!inApp) {
+      box.append(h("p", { class: "hint" }, "Umschalten geht nur in der Android-App „Garage Tobi“. Im Browser entscheidet das Handy selbst, mit welchem ESP32 es verbunden ist."));
+    } else {
+      var pin = TobiApp.pinned ? String(TobiApp.pinned()) : "0";
+      function go(v) {
+        closeSheet();
+        toast(v === "0" ? "Verbinde automatisch mit dem stärkeren ESP32 …" : "Verbinde mit " + name(+v) + " …");
+        try { TobiApp.connectTo(v); } catch (e) {}
+      }
+      [1, 2].forEach(function (n) {
+        var cur = my === n;
+        box.append(h("button", { class: "btn" + (n === want && !cur ? " pri" : ""), disabled: cur && pin === String(n) ? true : null, onclick: function () { go(String(n)); } },
+          ic("wifi"), (cur ? "✓ " : "") + name(n) + (n === 1 ? "" : " (Werkzeug · Magazin · Manuela)")));
+      });
+      box.append(h("button", { class: "btn", onclick: function () { go("0"); } }, "Automatisch (stärkeres Signal)" + (pin === "0" ? " ✓" : "")));
+      box.append(h("p", { class: "hint" }, "Eine feste Wahl bleibt, bis du wieder „Automatisch“ wählst. Das Handy bleibt dabei mit 5G im Internet."));
+    }
+    box.append(h("button", { class: "btn", onclick: closeSheet }, "Schließen"));
+    openSheet(box);
   }
 
   function banner(kind, icon, title, sub, onclick) {

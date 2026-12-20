@@ -1,1 +1,1 @@
-Funk: kehrt nach Verbindungsaufbau mit normaler Rate automatisch auf Long Range zurück, volle Sendeleistung, Funkmodus in der Anzeige
+Startseite: unten auf Haupttor / 3 Tore tippen, um in der App den ESP32 zu wechseln
