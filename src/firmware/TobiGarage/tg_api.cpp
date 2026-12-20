@@ -1273,6 +1273,7 @@ void TgCore::apiAdmin(int s, const TgReq& q, TgRes& res) {
     cJSON_AddStringToObject(j, "myMac", m);
     cJSON_AddNumberToObject(j, "rssi", peer_.online ? peer_.rssi : 0);
     cJSON_AddNumberToObject(j, "ch", p_->linkChannel());
+    cJSON_AddBoolToObject(j, "lr", p_->linkLongRange());
     cJSON_AddStringToObject(j, "v", peer_.online ? peer_.ver : "");
     cJSON_AddBoolToObject(j, "sync", peer_.online && peer_.cfgHash == cfgHash());
     cJSON_AddNumberToObject(j, "ver", set_.clock);

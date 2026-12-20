@@ -197,6 +197,7 @@ class TgPlatform {
   virtual void onSteer(const uint8_t*, size_t) {}
   // Fernzugriff: 0 aus, 1 verbindet, 2 verbunden, 3 Fehler (Text in msg)
   virtual int remoteState(char* msg, size_t n) { if (n) msg[0] = 0; return 0; }
+  virtual bool linkLongRange() { return true; }  // Funkstrecke gerade im Long-Range-Modus?
 };
 
 // ---------------------------------------------------------------- Fernzugriff (MQTT, nur Nr. 1)

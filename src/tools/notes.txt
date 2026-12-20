@@ -1,1 +1,1 @@
-Neues Homescreen-Symbol auch für die lokale Web-Seite (192.168.4.1); Update Haupttor nach Neustart
+Funk: kehrt nach Verbindungsaufbau mit normaler Rate automatisch auf Long Range zurück, volle Sendeleistung, Funkmodus in der Anzeige

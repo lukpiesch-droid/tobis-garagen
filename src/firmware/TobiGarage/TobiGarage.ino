@@ -437,10 +437,25 @@ class EspPlatform : public TgPlatform {
   void rateLoop() {
     uint32_t t = ms();
     bool need = core->paired() ? !core->linkOnline() : (core->pairingActive() || !core->setupDone());
-    if (!need) { rateToggleAt = t + (core->paired() ? 25000 : 12000); return; }
+    if (!need) {
+      rateToggleAt = t + (core->paired() ? 25000 : 12000);
+      // Verbindung kam mit der normalen Rate zustande: nach 1 Minute wieder auf Long Range zurück.
+      // Reißt die Verbindung dadurch ab, wird oben wieder abwechselnd probiert.
+      if (!lrMode && core->paired()) {
+        if (!lrBackAt) lrBackAt = t + 60000;
+        else if ((int32_t)(t - lrBackAt) >= 0) { lrBackAt = 0; lrMode = true; applyAll(); Serial.println("Funk: zurueck auf Long Range"); }
+      }
+      return;
+    }
+    lrBackAt = 0;
     if ((int32_t)(t - rateToggleAt) < 0) return;
     rateToggleAt = t + (core->paired() ? 25000 : 12000);
     lrMode = !lrMode;
+    applyAll();
+  }
+  uint32_t lrBackAt = 0;
+  bool linkLongRange() override { return lrMode; }
+  void applyAll() {
     esp_now_peer_info_t it;
     bool first = true;
     while (esp_now_fetch_peer(first, &it) == ESP_OK) {
@@ -619,6 +634,7 @@ class EspPlatform : public TgPlatform {
       apPending = false;
       apConfig();
       WiFi.softAP(TG_AP_SSID, apPass.c_str(), linkChannel() ? linkChannel() : homeCh, 0, 8);
+      WiFi.setTxPower(WIFI_POWER_19_5dBm);
     }
     if (testing) {
       if (t - testStart > 75000) {
@@ -1563,6 +1579,7 @@ static void startWifi() {
   plat.apPass = s.apPass;
   apConfig();
   WiFi.softAP(TG_AP_SSID, s.apPass, plat.homeCh, 0, 8);
+  WiFi.setTxPower(WIFI_POWER_19_5dBm);  // volle Sendeleistung
   plat.staSsid = s.staSsid;
   plat.staPass = s.staPass;
   plat.staWant = s.staSsid[0] != 0;
